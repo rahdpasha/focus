@@ -118,7 +118,7 @@ export default function FocusPage({ progressEntries, onSaveProgress, userId, act
       <section className="calm-timer-card">
         <div className="calm-subject-picker"><BookOpen size={18} /><select aria-label={t('selectSubject')} value={sessionSubject?.id ?? ''} disabled={timerBusy} onChange={e => { onSelectSubject?.(e.target.value) }}>{!subjects.length && <option value="">{tr('Choose a subject', 'بابەتێک هەڵبژێرە')}</option>}{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select><button disabled={timerBusy} onClick={onAddSubjectRequest} aria-label={t('addSubject')}><Plus size={19} /></button></div>
         {activities.length > 0 && <label className="progress-activity-picker">{tr('Activity', 'چالاکی')}
-          <select value={selectedRoutine?.id ?? ''} disabled={timerBusy} onChange={event => {
+          <select aria-label={tr('Activity', 'چالاکی')} value={selectedRoutine?.id ?? ''} disabled={timerBusy} onChange={event => {
             const item = activities.find(candidate => candidate.id === event.target.value)
             onStartRoutine(sessionSubject?.id, item?.targetMinutes, item ? { itemId: item.id, routineDate: today } : undefined)
           }}>

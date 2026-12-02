@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Bookmark, CircleCheck, History, Pencil } from 'lucide-react'
 import Modal from '../layout/Modal'
 import { useI18n } from '../../useI18n'
@@ -26,7 +26,9 @@ export default function ActivityProgress({
   const title = tr('Continue Where You Left Off', 'لەو شوێنەوە بەردەوام بە کە وەستایت')
   const done = tr('Done for Today', 'بۆ ئەمڕۆ تەواوم کرد')
   const historyTitle = tr('Progress history', 'مێژووی پێشکەوتن')
-  const dateFormat = new Intl.DateTimeFormat(language === 'ku' ? 'ckb-IQ' : 'en', { dateStyle: 'medium', timeStyle: 'short' })
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(language === 'ku' ? 'ckb-IQ' : 'en', {
+    dateStyle: 'medium', timeStyle: 'short',
+  }), [language])
 
   function openForm(entry?: ProgressEntry, fromHistory = false) {
     submitted.current = false
