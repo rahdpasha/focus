@@ -1,6 +1,6 @@
 -- Uses the two test accounts created by muse.sql in the disposable CI database.
 \set ON_ERROR_STOP on
-\ir ../../supabase/migrations/20261202000000_activity_progress.sql
+\ir ../../supabase/migrations/20261202165224_activity_progress.sql
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
