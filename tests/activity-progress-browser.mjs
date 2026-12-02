@@ -94,6 +94,45 @@ try {
     await action('Done for Today').click()
     await action('Finish without saving progress').click()
     assert.equal((await read('focus-activity-progress')).length, 3)
+    if (width === 1280) {
+      await page.clock.install()
+      await action('Start focus').click()
+      await page.clock.fastForward(30_000)
+      await action('Pause').click()
+      await action('Done for Today').click()
+      await page.clock.fastForward(20_000)
+      await dialog.getByLabel('Stopped at').fill('Chapter 14')
+      await action('Save & finish').click()
+      const earlySessions = await read('focus-sessions')
+      assert.equal(earlySessions.length, 3)
+      assert.ok(earlySessions[0].actualDuration >= 30 && earlySessions[0].actualDuration < 35)
+      assert.ok(earlySessions[0].totalPausedSeconds >= 20)
+      assert.equal((await read('focus-activity-progress'))[0].sessionId, earlySessions[0].id)
+      assert.equal((await read(timerKey)).completedFocusSessions, 0)
+
+      await page.locator('.calm-nav').getByRole('button', { name: 'Settings' }).click()
+      await action('Account').click()
+      const exporting = page.waitForEvent('download')
+      await action('Export data').click()
+      const download = await exporting
+      const stream = await download.createReadStream()
+      const chunks = []
+      for await (const chunk of stream) chunks.push(chunk)
+      const backup = JSON.parse(Buffer.concat(chunks))
+      assert.equal(backup.progressEntries.length, 4)
+      const input = page.locator('input[type=file]').last()
+      const importBackup = async data => {
+        page.once('dialog', message => message.accept())
+        await input.setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) })
+        await page.waitForFunction(count => JSON.parse(localStorage.getItem('focus-activity-progress')).length === count, data.progressEntries?.length ?? 0)
+      }
+      const oldBackup = { ...backup, version: 7 }
+      delete oldBackup.progressEntries
+      await importBackup(oldBackup)
+      await importBackup(backup)
+      await page.locator('.calm-nav').getByRole('button', { name: 'Focus', exact: true }).click()
+      await page.locator('.activity-resume').getByText('Chapter 14').waitFor()
+    }
     await page.evaluate(() => {
       const settings = JSON.parse(localStorage.getItem('focus-settings'))
       localStorage.setItem('focus-settings', JSON.stringify({ ...settings, language: 'ku' }))
