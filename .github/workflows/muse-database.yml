@@ -34,3 +34,4 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -f tests/database/muse.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/database/muse-push.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/database/activity-progress.sql

@@ -55,6 +55,9 @@ jobs:
       - name: Verify timer recovery after full device shutdown
         run: node tests/timer-shutdown-browser.mjs
 
+      - name: Verify activity progress across timer cycles, restarts and themes
+        run: node tests/activity-progress-browser.mjs
+
       - name: Verify Home Screen app recognizes new deployed builds
         run: node tests/pwa-update-browser.mjs
 

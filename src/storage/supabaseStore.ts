@@ -1,3 +1,4 @@
+import { readProgressEntries, type ProgressEntry } from '../utils/activityProgress'
 import type { Subject, StudySession } from '../types'
 import type { AppSettings } from '../app/settings'
 import { normalizeSettings } from '../app/settings'
@@ -166,6 +167,33 @@ function dateOnly(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
+async function loadActivityProgress(userId: string): Promise<ProgressEntry[]> {
+  const client = requireSupabase()
+  const entries: ProgressEntry[] = []
+  const pageSize = 250
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client.from('activity_progress')
+      .select('id:client_id,subjectId:subject_client_id,routineItemId:routine_item_client_id,sessionId:session_client_id,stoppedAt:stopped_at,nextStep:next_step,note,createdAt:created_at')
+      .eq('user_id', userId).order('client_id').range(offset, offset + pageSize - 1)
+    if (error) throw error
+    entries.push(...readProgressEntries(data))
+    if (data.length < pageSize) return entries
+  }
+}
+
+async function saveActivityProgress(userId: string, entries: ProgressEntry[]) {
+  const client = requireSupabase()
+  for (let offset = 0; offset < entries.length; offset += 250) {
+    const rows = entries.slice(offset, offset + 250).map(entry => ({
+      user_id: userId, client_id: entry.id, subject_client_id: entry.subjectId,
+      routine_item_client_id: entry.routineItemId ?? null, session_client_id: entry.sessionId ?? null,
+      stopped_at: entry.stoppedAt, next_step: entry.nextStep, note: entry.note, created_at: entry.createdAt,
+    }))
+    const { error } = await client.from('activity_progress').upsert(rows, { onConflict: 'user_id,client_id' })
+    if (error) throw error
+  }
+}
+
 export async function loadSupabaseSnapshot(
   userId: string,
 ): Promise<
@@ -183,6 +211,7 @@ export async function loadSupabaseSnapshot(
     advancedGoalsResult,
     routineItemsResult,
     settingsResult,
+    progressEntries,
   ] = await Promise.all([
     client
       .from('subjects')
@@ -231,6 +260,7 @@ export async function loadSupabaseSnapshot(
       .select('*')
       .eq('user_id', userId)
       .maybeSingle(),
+    loadActivityProgress(userId),
   ])
 
   if (subjectsResult.error) throw subjectsResult.error
@@ -367,6 +397,7 @@ export async function loadSupabaseSnapshot(
 
   return {
     subjects,
+    progressEntries,
     activeSubjectId: subjects[0]?.id ?? null,
     sessions,
     dailyGoal: latestGoal?.daily_minutes ?? 120,
@@ -697,6 +728,8 @@ export async function saveSupabaseSnapshot(
     if (error) throw error
   }
 
+  await saveActivityProgress(userId, snapshot.progressEntries)
+
   const advancedGoalRows = snapshot.advancedGoals.map((goal) => ({
     client_id: goal.id,
     user_id: userId,
@@ -837,6 +870,9 @@ export async function saveSupabaseMutations(
 
   const client = requireSupabase()
   const now = new Date().toISOString()
+
+  const changedProgress = new Set(changes.progressIds)
+  await saveActivityProgress(userId, snapshot.progressEntries.filter(entry => changedProgress.has(entry.id)))
 
   const changedSubjectIds =
     new Set(changes.subjectIds)
@@ -1429,6 +1465,9 @@ export async function replaceSupabaseSnapshot(
     throw routineItemsResult.error
   }
 
+  const retainedProgressIds = new Set(snapshot.progressEntries.map(entry => entry.id))
+  const staleProgress = (await loadActivityProgress(userId)).filter(entry => !retainedProgressIds.has(entry.id))
+
   const importedSubjectIds =
     new Set(
       snapshot.subjects.map(
@@ -1638,6 +1677,11 @@ export async function replaceSupabaseSnapshot(
     snapshot,
     userId,
   )
+  for (let offset = 0; offset < staleProgress.length; offset += 100) {
+    const ids = staleProgress.slice(offset, offset + 100).map(entry => entry.id)
+    const { error } = await client.from('activity_progress').delete().eq('user_id', userId).in('client_id', ids)
+    if (error) throw error
+  }
 }
 
 export async function deleteSupabaseAdvancedGoal(

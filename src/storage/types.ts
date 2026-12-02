@@ -1,3 +1,4 @@
+import type { ProgressEntry } from '../utils/activityProgress'
 import type { Subject, StudySession } from "../types"
 import type { AppSettings } from "../app/settings"
 import type { WeeklyGoalMap } from "../utils/goalHistory"
@@ -34,6 +35,7 @@ export interface RoutineSessionContext {
 }
 
 export interface FocusDataSnapshot {
+  progressEntries: ProgressEntry[]
   sessions: StudySession[]
   subjects: Subject[]
   dailyGoal: number
