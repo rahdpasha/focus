@@ -10,6 +10,9 @@ on conflict (user_id, client_id) do update set next_step = excluded.next_step;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 do $$
 begin
+  if has_table_privilege(current_user, 'public.activity_progress', 'TRUNCATE') then
+    raise exception 'Authenticated role can truncate progress history';
+  end if;
   if exists(select 1 from public.activity_progress) then raise exception 'Another user can read progress'; end if;
   update public.activity_progress set next_step = 'Changed' where client_id = 'entry';
   if found then raise exception 'Another user can edit progress'; end if;

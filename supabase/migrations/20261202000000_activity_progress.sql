@@ -15,7 +15,7 @@ create table public.activity_progress (
 create index activity_progress_history on public.activity_progress
   (user_id, subject_client_id, routine_item_client_id, created_at desc);
 alter table public.activity_progress enable row level security;
-revoke all on public.activity_progress from public, anon;
+revoke all on public.activity_progress from public, anon, authenticated;
 grant select, insert, update, delete on public.activity_progress to authenticated;
 create policy own_activity_progress on public.activity_progress
   for all to authenticated using (user_id = (select auth.uid()))
