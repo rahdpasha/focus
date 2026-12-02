@@ -1,3 +1,4 @@
+import { readTimerSnapshot } from './utils/timerPersistence'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import AppShell from './components/layout/AppShell'
 import Settings from './components/settings/Settings'
@@ -86,7 +87,12 @@ function AuthenticatedApp({
     setRoutineSessionContext,
   ] = useState<
     RoutineSessionContext | undefined
-  >()
+  >(() => {
+    const snapshot = readTimerSnapshot(undefined, `focus.activeTimer.v1:${auth.session?.user.id ?? 'local'}`)
+    return snapshot?.routineItemId && snapshot.routineDate
+      ? { itemId: snapshot.routineItemId, routineDate: snapshot.routineDate }
+      : undefined
+  })
   const [timerActive, setTimerActive] = useState(false)
   const [showSubjectCreator, setShowSubjectCreator] = useState(false)
   const [subjectName, setSubjectName] = useState('')
@@ -178,6 +184,8 @@ function AuthenticatedApp({
     name: string,
     color: string,
   ) => {
+    if (timerActive) return
+    setRoutineSessionContext(undefined)
     data.addSubject(name, color)
     setPage('focus')
   }
@@ -185,6 +193,8 @@ function AuthenticatedApp({
   const handleSelectSubject = (
     id: string | null,
   ) => {
+    if (timerActive) { setPage('focus'); return }
+    setRoutineSessionContext(undefined)
     data.selectSubject(id)
     setPage('focus')
   }
@@ -228,6 +238,8 @@ function AuthenticatedApp({
           }
           initialFocusMinutes={recommendedMinutes}
           routineContext={routineSessionContext}
+          progressEntries={data.progressEntries}
+          onSaveProgress={data.saveProgress}
           onAddSession={data.addSession}
           onSelectSubject={(subjectId) => {
             setRoutineSessionContext(

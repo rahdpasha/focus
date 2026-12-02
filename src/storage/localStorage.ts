@@ -1,8 +1,16 @@
+import { readProgressEntries } from '../utils/activityProgress'
 import { subjects as defaultSubjects } from "../data/subjects"
 import type { Subject, StudySession } from "../types"
 import { type WeeklyGoalMap } from "../utils/goalHistory"
 import { defaultSettings, normalizeSettings, type AppSettings } from "../app/settings"
 import type { AdvancedGoal, FocusDataSnapshot, FocusDataStore, RoutineItem } from "./types"
+
+const PROGRESS_KEY = "focus-activity-progress"
+
+function loadProgressEntries() {
+  try { return readProgressEntries(JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '[]')) }
+  catch { return [] }
+}
 
 export const STORAGE_KEY = "focus-sessions"
 export const SUBJECTS_KEY = "focus-subjects"
@@ -652,6 +660,7 @@ function normalizeSnapshotRecord(
     weeklyGoalsHistory,
     advancedGoals,
     routineItems,
+    progressEntries: readProgressEntries(data.progressEntries),
     activeSubjectId:
       typeof data.activeSubjectId ===
         "string" &&
@@ -727,6 +736,7 @@ export const localStorageStore: FocusDataStore = {
   load(): FocusDataSnapshot {
     return {
       sessions: loadSessions(),
+      progressEntries: loadProgressEntries(),
       subjects: loadSubjects(),
       dailyGoal: loadDailyGoal(),
       weeklyGoal: loadWeeklyGoal(),
@@ -739,6 +749,8 @@ export const localStorageStore: FocusDataStore = {
     }
   },
   save(snapshot) {
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(snapshot.progressEntries)) }
+    catch { /* Match the local cache's best-effort storage policy. */ }
     saveSessions(snapshot.sessions)
     saveSubjects(snapshot.subjects)
     saveDailyGoal(snapshot.dailyGoal)

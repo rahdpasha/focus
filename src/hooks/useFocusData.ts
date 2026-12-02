@@ -1,4 +1,6 @@
+import { readTimerSnapshot } from "../utils/timerPersistence"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { readProgressEntries, type ProgressEntry } from "../utils/activityProgress"
 import type { Subject, StudySession } from "../types"
 import type { AppSettings } from "../app/settings"
 import { defaultSettings, normalizeSettings } from "../app/settings"
@@ -60,6 +62,7 @@ function writeLocalOwnerId(userId: string): void {
 function createFreshSnapshot(): FocusDataSnapshot {
   return {
     sessions: [],
+    progressEntries: [],
     subjects: defaultSubjects.map((subject) => ({
       ...subject,
     })),
@@ -80,20 +83,17 @@ function loadInitialSnapshot(
 ): FocusDataSnapshot {
   const snapshot = store.load()
 
-  if (store !== localStorageStore || !userId) {
-    return snapshot
+  if (store !== localStorageStore) return snapshot
+  const owner = readLocalOwnerId()
+  const data = userId && owner && owner !== userId
+    ? loadAccountSnapshot(userId) ?? createFreshSnapshot()
+    : snapshot
+  const timer = readTimerSnapshot(undefined, `focus.activeTimer.v1:${userId ?? 'local'}`)
+  if (timer && (timer.isStudying || timer.isPaused || timer.isCompleted || timer.mode !== 'focus')) {
+    const subject = data.subjects.find(item => timer.subjectId ? item.id === timer.subjectId : item.name === timer.subjectName)
+    if (subject) return { ...data, activeSubjectId: subject.id }
   }
-
-  const ownerId = readLocalOwnerId()
-
-  if (!ownerId || ownerId === userId) {
-    return snapshot
-  }
-
-  return (
-    loadAccountSnapshot(userId) ??
-    createFreshSnapshot()
-  )
+  return data
 }
 
 function hasMeaningfulCloudData(
@@ -107,6 +107,7 @@ function hasMeaningfulCloudData(
     ) ||
     snapshot.subjects.length > 0 ||
     snapshot.sessions.length > 0 ||
+    snapshot.progressEntries.length > 0 ||
     Object.keys(
       snapshot.weeklyGoalsHistory,
     ).length > 0 ||
@@ -129,6 +130,7 @@ function getCloudFingerprint(
 ): string {
   return JSON.stringify({
     sessions: snapshot.sessions,
+    progressEntries: snapshot.progressEntries,
     subjects: snapshot.subjects,
     dailyGoal: snapshot.dailyGoal,
     weeklyGoal: snapshot.weeklyGoal,
@@ -156,6 +158,7 @@ export function useFocusData(
   )
   const [subjects, setSubjects] = useState<Subject[]>(initial.subjects)
   const [activeSubjectId, setActiveSubjectId] = useState<string | null>(initial.activeSubjectId)
+  const [progressEntries, setProgressEntries] = useState(initial.progressEntries)
   const [sessions, setSessions] = useState<StudySession[]>(initial.sessions)
   const [dailyGoal, setDailyGoal] = useState(initial.dailyGoal)
   const [weeklyGoal, setWeeklyGoalState] = useState(initial.weeklyGoal)
@@ -219,6 +222,7 @@ export function useFocusData(
       weeklyGoalsHistory,
       advancedGoals,
       routineItems,
+      progressEntries,
       activeSubjectId,
       settings,
       workspacePreferencesVersion,
@@ -231,10 +235,20 @@ export function useFocusData(
     weeklyGoalsHistory,
     advancedGoals,
     routineItems,
+    progressEntries,
     activeSubjectId,
     settings,
     workspacePreferencesVersion,
   ])
+
+  const mergePendingProgress = useCallback((remote: ProgressEntry[]) => {
+    const entries = new Map(remote.map(entry => [entry.id, entry]))
+    const pending = new Set(offlineMutations.current.progressIds)
+    for (const entry of latestLocalSnapshot.current.progressEntries) {
+      if (pending.has(entry.id)) entries.set(entry.id, entry)
+    }
+    return [...entries.values()]
+  }, [])
 
   const recordPendingMutation =
     useCallback(
@@ -531,6 +545,7 @@ export function useFocusData(
       weeklyGoalsHistory,
       advancedGoals,
       routineItems,
+      progressEntries,
       activeSubjectId,
       settings,
       workspacePreferencesVersion,
@@ -553,6 +568,7 @@ export function useFocusData(
           weeklyGoalsHistory,
           advancedGoals,
           routineItems,
+          progressEntries,
           activeSubjectId,
           settings,
           workspacePreferencesVersion,
@@ -568,6 +584,7 @@ export function useFocusData(
     weeklyGoalsHistory,
     advancedGoals,
     routineItems,
+    progressEntries,
     activeSubjectId,
     settings,
     workspacePreferencesVersion,
@@ -632,8 +649,7 @@ export function useFocusData(
         if (needsMutationRecovery) {
           const localSnapshot =
             latestLocalSnapshot.current
-          const offlineChanges =
-            offlineMutations.current
+          const offlineChanges = cloneOfflineMutationState(offlineMutations.current)
 
           if (
             !offlineChanges.replaceWorkspace
@@ -718,13 +734,15 @@ export function useFocusData(
             )
           }
 
-          offlineMutations.current =
-            createOfflineMutationState()
-          offlineRecoveryRequested.current =
-            false
-          clearOfflineMutationState(
-            authSession.user.id,
-          )
+          // A checkpoint may be added or edited while an offline batch is uploading.
+          const uploadedProgress = new Set(offlineChanges.progressIds)
+          const sent = new Map(localSnapshot.progressEntries.map(entry => [entry.id, entry]))
+          const current = new Map(latestLocalSnapshot.current.progressEntries.map(entry => [entry.id, entry]))
+          const pendingProgress = offlineMutations.current.progressIds.filter(id =>
+            !uploadedProgress.has(id) || sent.get(id) !== current.get(id))
+          offlineMutations.current = { ...createOfflineMutationState(), progressIds: pendingProgress }
+          offlineRecoveryRequested.current = pendingProgress.length > 0
+          saveOfflineMutationState(authSession.user.id, offlineMutations.current)
           cloudSaveFailed.current =
             false
 
@@ -772,6 +790,7 @@ export function useFocusData(
         })
         
 
+        setProgressEntries(mergePendingProgress(cloudSnapshot.progressEntries))
         setSessions(cloudSnapshot.sessions)
         setDailyGoal(cloudSnapshot.dailyGoal)
         setWeeklyGoalState(
@@ -850,8 +869,10 @@ export function useFocusData(
     })()
   }, [
     initial,
+    mergePendingProgress,
     authSession,
     networkRevision,
+    cloudReady,
     flushCloudSaveQueue,
   ])
 
@@ -878,6 +899,7 @@ export function useFocusData(
       weeklyGoalsHistory,
       advancedGoals,
       routineItems,
+      progressEntries,
       activeSubjectId,
       settings,
       workspacePreferencesVersion,
@@ -924,10 +946,12 @@ export function useFocusData(
     weeklyGoalsHistory,
     advancedGoals,
     routineItems,
+    progressEntries,
     activeSubjectId,
     settings,
     workspacePreferencesVersion,
     networkRevision,
+    cloudReady,
     flushCloudSaveQueue,
   ])
 
@@ -1061,6 +1085,13 @@ export function useFocusData(
       setCloudStatus("saving")
       void flushCloudSaveQueue()
     }
+  }
+
+  const saveProgress = (entry: ProgressEntry) => {
+    const next = [entry, ...latestLocalSnapshot.current.progressEntries.filter(item => item.id !== entry.id)]
+    latestLocalSnapshot.current = { ...latestLocalSnapshot.current, progressEntries: next }
+    setProgressEntries(next)
+    recordPendingMutation(changes => addOfflineMutationId(changes.progressIds, entry.id))
   }
 
   const deleteSession = (id: string) => {
@@ -1654,7 +1685,7 @@ export function useFocusData(
 
   const exportData = () => {
     const backup = {
-      version: 7,
+      version: 8,
       exportedAt: new Date().toISOString(),
       sessions,
       subjects,
@@ -1663,6 +1694,7 @@ export function useFocusData(
       weeklyGoalsHistory,
       advancedGoals,
       routineItems,
+      progressEntries,
       settings,
       activeSubjectId,
       workspacePreferencesVersion,
@@ -1951,6 +1983,7 @@ export function useFocusData(
           )
         }
 
+        setProgressEntries(readProgressEntries(data.progressEntries))
         setSessions(importedSessions)
         setSubjects(importedSubjects)
 
@@ -2320,6 +2353,7 @@ export function useFocusData(
             })
             
 
+            setProgressEntries(mergePendingProgress(cloudSnapshot.progressEntries))
             setSessions(cloudSnapshot.sessions)
             setDailyGoal(cloudSnapshot.dailyGoal)
             setWeeklyGoalState(
@@ -2372,6 +2406,16 @@ export function useFocusData(
           event: "*",
           schema: "public",
           table: "subjects",
+          filter: `user_id=eq.${userId}`,
+        },
+        refreshFromCloud,
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "activity_progress",
           filter: `user_id=eq.${userId}`,
         },
         refreshFromCloud,
@@ -2461,7 +2505,7 @@ export function useFocusData(
 
       if (supabase) void supabase.removeChannel(channel)
     }
-  }, [userId, cloudReady])
+  }, [userId, cloudReady, mergePendingProgress])
 
-  return { subjects, activeSubjectId, sessions, dailyGoal, weeklyGoal, weeklyGoalsHistory, advancedGoals, routineItems, settings, cloudStatus, setDailyGoal: setDailyGoalValue, setWeeklyGoal, setSettings, updateSettings, addSession, deleteSession, addSubject, deleteSubject, selectSubject, addRoutineItem, updateRoutineItem, deleteRoutineItem, addAdvancedGoal, updateAdvancedGoal, deleteAdvancedGoal, exportData, importData, flushCloudChanges }
+  return { subjects, activeSubjectId, progressEntries, saveProgress, sessions, dailyGoal, weeklyGoal, weeklyGoalsHistory, advancedGoals, routineItems, settings, cloudStatus, setDailyGoal: setDailyGoalValue, setWeeklyGoal, setSettings, updateSettings, addSession, deleteSession, addSubject, deleteSubject, selectSubject, addRoutineItem, updateRoutineItem, deleteRoutineItem, addAdvancedGoal, updateAdvancedGoal, deleteAdvancedGoal, exportData, importData, flushCloudChanges }
 }

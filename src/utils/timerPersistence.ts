@@ -1,7 +1,12 @@
+import type { ActivityScope } from './activityProgress'
+
 export type TimerMode = 'focus' | 'shortBreak' | 'longBreak'
 
 export interface TimerSnapshot {
   version: 1
+  subjectId?: string
+  routineItemId?: string
+  routineDate?: string
   subjectName: string
   sessionClientId?: string | null
   focusDuration: number
@@ -18,6 +23,7 @@ export interface TimerSnapshot {
   pauseBaseSeconds: number
   interruptionCount: number
   isCompleted?: boolean
+  lastFocusSessionId?: string | null
   lastCompletedSeconds?: number | null
 }
 
@@ -43,7 +49,7 @@ export function pausedFromClock(
   return previousSeconds + Math.max(0, Math.floor((now - startedAt) / 1000))
 }
 
-export function readTimerSnapshot(subjectName?: string, storageKey = TIMER_STORAGE_KEY): TimerSnapshot | null {
+export function readTimerSnapshot(subjectName?: string, storageKey = TIMER_STORAGE_KEY, activity?: ActivityScope): TimerSnapshot | null {
   try {
     const raw = localStorage.getItem(storageKey)
     if (!raw) return null
@@ -58,6 +64,12 @@ export function readTimerSnapshot(subjectName?: string, storageKey = TIMER_STORA
 
     if (
       snapshot.version !== 1 ||
+      (snapshot.subjectId != null && typeof snapshot.subjectId !== 'string') ||
+      (snapshot.routineItemId != null && typeof snapshot.routineItemId !== 'string') ||
+      (snapshot.routineDate != null && typeof snapshot.routineDate !== 'string') ||
+      (activity && snapshot.subjectId !== undefined && (
+        activity.subjectId !== snapshot.subjectId || activity.routineItemId !== snapshot.routineItemId
+      )) ||
       typeof snapshot.subjectName !== 'string' ||
       !snapshot.subjectName.trim() ||
       (subjectName !== undefined && snapshot.subjectName !== subjectName) ||
@@ -73,6 +85,7 @@ export function readTimerSnapshot(subjectName?: string, storageKey = TIMER_STORA
       !validSeconds(snapshot.pauseBaseSeconds, 366 * 86400) ||
       !validSeconds(snapshot.interruptionCount) ||
       !validSeconds(snapshot.completedFocusSessions) ||
+      (snapshot.lastFocusSessionId != null && typeof snapshot.lastFocusSessionId !== 'string') ||
       (snapshot.isCompleted !== undefined && typeof snapshot.isCompleted !== 'boolean') ||
       (snapshot.lastCompletedSeconds != null && !validSeconds(snapshot.lastCompletedSeconds)) ||
       typeof snapshot.isStudying !== 'boolean' ||

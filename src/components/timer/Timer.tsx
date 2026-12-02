@@ -7,6 +7,7 @@ import {
   Coffee,
   Check,
 } from 'lucide-react'
+import ActivityProgress, { type ActivityProgressProps } from './ActivityProgress'
 import DurationSelector from './DurationSelector'
 import { getEarlyFinishSeconds, readFinishTimestamp } from '../../utils/earlyFinish'
 import { useI18n } from '../../useI18n'
@@ -20,6 +21,9 @@ import {
 } from '../../utils/timerPersistence'
 
 interface TimerProps {
+  progress: ActivityProgressProps
+  routineDate?: string
+  recentSessionId?: string
   persistenceKey?: string
   subjectName: string
   subjectColor: string
@@ -54,6 +58,7 @@ interface TimerProps {
 }
 
 export default function Timer({
+  progress: activityProgress, routineDate, recentSessionId,
   persistenceKey = TIMER_STORAGE_KEY,
   subjectName,
   subjectColor,
@@ -79,7 +84,7 @@ export default function Timer({
   const initialSeconds = Math.max(1, initialFocusMinutes) * 60
   // Restore a saved session when returning from another page, refreshing,
   // or reopening the installed app. A deadline survives suspended JS timers.
-  const [restored] = useState(() => readTimerSnapshot(subjectName, persistenceKey))
+  const [restored] = useState(() => readTimerSnapshot(subjectName, persistenceKey, activityProgress.activity))
   const [focusDuration, setFocusDuration] = useState(restored?.focusDuration ?? initialSeconds)
   const [duration, setDuration] = useState(restored?.duration ?? initialSeconds)
   const [timeRemaining, setTimeRemaining] = useState(() =>
@@ -137,6 +142,7 @@ export default function Timer({
   const finishedRef =
     useRef(restored?.isCompleted ?? false)
 
+  const lastFocusSession = useRef(restored?.lastFocusSessionId ?? null)
   const sessionStartedAtRef =
     useRef<Date | null>(restored?.sessionStartedAt
       ? new Date(restored.sessionStartedAt)
@@ -333,6 +339,9 @@ export default function Timer({
   useEffect(() => {
     writeTimerSnapshot({
       version: 1,
+      subjectId: activityProgress.activity.subjectId,
+      routineItemId: activityProgress.activity.routineItemId,
+      routineDate,
       subjectName,
       sessionClientId: sessionClientIdRef.current,
       focusDuration,
@@ -350,9 +359,10 @@ export default function Timer({
       interruptionCount,
       isCompleted,
       lastCompletedSeconds,
+      lastFocusSessionId: lastFocusSession.current,
     }, persistenceKey)
   }, [
-    persistenceKey,
+    persistenceKey, activityProgress.activity.subjectId, activityProgress.activity.routineItemId, routineDate,
     subjectName, focusDuration, duration, timeRemaining, mode,
     completedFocusSessions, isStudying, isPaused,
     pausedSeconds, interruptionCount,
@@ -366,6 +376,9 @@ export default function Timer({
   ) => {
     writeTimerSnapshot({
       version: 1,
+      subjectId: activityProgress.activity.subjectId,
+      routineItemId: activityProgress.activity.routineItemId,
+      routineDate,
       subjectName,
       sessionClientId: sessionClientIdRef.current,
       focusDuration,
@@ -383,6 +396,7 @@ export default function Timer({
       interruptionCount,
       isCompleted,
       lastCompletedSeconds,
+      lastFocusSessionId: lastFocusSession.current,
       ...changes,
     }, persistenceKey)
   }
@@ -520,8 +534,8 @@ export default function Timer({
     })
   }
 
-  const resetTimer = () => {
-    if (isFocus && sessionClientIdRef.current && !isCompleted && !showComplete) {
+  const resetTimer = (endDay = false) => {
+    if (isFocus && sessionClientIdRef.current && !isCompleted && !showComplete && !finishedRef.current) {
       onSessionCancel?.(sessionClientIdRef.current)
     }
     clearTimer()
@@ -538,8 +552,13 @@ export default function Timer({
     setDuration(focusDuration)
     setTimeRemaining(focusDuration)
 
+    if (endDay) {
+      setCompletedFocusSessions(0)
+      lastFocusSession.current = null
+    }
     resetTracking()
     persistTransition({
+      completedFocusSessions: endDay ? 0 : completedFocusSessions,
       isStudying: false, isPaused: false, isCompleted: false,
       mode: 'focus', timeRemaining: focusDuration, duration: focusDuration,
       timerEndAt: null, sessionStartedAt: null,
@@ -623,6 +642,7 @@ export default function Timer({
 
       
 
+      lastFocusSession.current = sessionClientIdRef.current ?? ('s' + startedAt.getTime())
       onSessionEnd(
         focusDuration,
         actualDuration,
@@ -688,7 +708,7 @@ export default function Timer({
     if (isStudying && timerEndRef.current !== null && now >= timerEndRef.current) {
       setShowEarlyFinishConfirm(false)
       handleTimerFinished()
-      return
+      return sessionClientId
     }
 
     const totalPausedSeconds = pausedFromClock(
@@ -711,6 +731,7 @@ export default function Timer({
     finishedRef.current = true
     clearTimer()
     onComplete() // Stop ambient sound.
+    lastFocusSession.current = sessionClientId
 
     onSessionEnd(
       focusDuration,
@@ -737,6 +758,7 @@ export default function Timer({
     setShowComplete(true)
     setTimeRemaining(focusDuration)
     resetTracking()
+    return sessionClientId
   }
 
   const finishBreak = useCallback(() => {
@@ -1022,12 +1044,19 @@ export default function Timer({
     sessionsBeforeLongBreak
 
 
-  if (
+  function finishActivity() {
+    const sessionId = isFocus && (isStudying || isPaused)
+      ? handleFinishEarly()
+      : (isCompleted || !isFocus ? lastFocusSession.current ?? recentSessionId : recentSessionId)
+    resetTimer(true)
+    return sessionId
+  }
+
+  const timerContent = (
     showComplete &&
     isFocus &&
     (!autoStartBreak || completedEarly)
-  ) {
-    return (
+  ) ? (
       <div className="timer-v5-complete">
         <div className="timer-v5-complete-mark">
           ✓
@@ -1089,17 +1118,14 @@ export default function Timer({
           <button
             type="button"
             className="timer-v5-secondary"
-            onClick={resetTimer}
+            onClick={() => resetTimer()}
           >
             <RotateCcw size={16} />
             {t('newSequence')}
           </button>
         </div>
       </div>
-    )
-  }
-
-  return (
+  ) : (
     <div
       className="timer-v5"
       style={
@@ -1294,9 +1320,7 @@ export default function Timer({
           <button
             type="button"
             className="timer-v5-secondary"
-            onClick={
-              resetTimer
-            }
+            onClick={() => resetTimer()}
           >
             <RotateCcw size={16} />
             {t('reset')}
@@ -1343,4 +1367,6 @@ export default function Timer({
       )}
     </div>
   )
+
+  return <ActivityProgress {...activityProgress} onFinish={finishActivity}>{timerContent}</ActivityProgress>
 }

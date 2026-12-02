@@ -5,6 +5,7 @@ const OFFLINE_SYNC_KEY_PREFIX =
   'focus-offline-sync:'
 
 export interface OfflineMutationState {
+  progressIds: string[]
   subjectIds: string[]
   sessionIds: string[]
   advancedGoalIds: string[]
@@ -22,6 +23,7 @@ export interface OfflineMutationState {
 
 export function createOfflineMutationState(): OfflineMutationState {
   return {
+    progressIds: [],
     subjectIds: [],
     sessionIds: [],
     advancedGoalIds: [],
@@ -42,6 +44,7 @@ export function cloneOfflineMutationState(
   state: OfflineMutationState,
 ): OfflineMutationState {
   return {
+    progressIds: [...state.progressIds],
     subjectIds: [...state.subjectIds],
     sessionIds: [...state.sessionIds],
     advancedGoalIds: [
@@ -82,6 +85,7 @@ export function hasOfflineMutations(
     state.replaceWorkspace ||
     state.dailyGoal ||
     state.weeklyGoal ||
+    state.progressIds.length > 0 ||
     state.subjectIds.length > 0 ||
     state.sessionIds.length > 0 ||
     state.advancedGoalIds.length > 0 ||
@@ -176,6 +180,7 @@ export function loadOfflineMutationState(
       )
 
     return {
+      progressIds: stringArray(value.progressIds),
       subjectIds:
         stringArray(value.subjectIds),
       sessionIds:
@@ -565,6 +570,13 @@ export function mergeOfflineMutations(
 
   return {
     subjects,
+    progressEntries: mergeById(
+      cloud.progressEntries ?? [],
+      (local.progressEntries ?? []).map(entry => ({
+        ...entry, subjectId: subjectIdAliases.get(entry.subjectId) ?? entry.subjectId,
+      })),
+      changes.progressIds,
+    ),
     sessions,
     advancedGoals,
     routineItems,
