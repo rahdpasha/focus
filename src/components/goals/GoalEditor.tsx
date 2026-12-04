@@ -5,7 +5,8 @@ import { useI18n } from '../../useI18n'
 import { isCount, unitLabels, type CountUnit } from '../../utils/goalMeasures'
 import { localDay, quickDue, type GoalDraft, type GoalView } from '../../utils/goalTracking'
 
-export default function GoalEditor({ view, subjects, routines, onSave, onClose }: {
+export default function GoalEditor({ view, activeGoals, subjects, routines, onSave, onClose }: {
+  activeGoals: AdvancedGoal[]
   view?: GoalView; subjects: Subject[]; routines: RoutineItem[]; onSave: (draft: GoalDraft) => void; onClose: () => void
 }) {
   const { tr } = useI18n()
@@ -22,7 +23,11 @@ export default function GoalEditor({ view, subjects, routines, onSave, onClose }
   const saved = useRef(false)
   const scopeKey = (subject: string, routine = '') => JSON.stringify([subject, routine])
   const counted = kind !== 'none' && kind !== 'minutes'
-  const valid = title.trim() && (kind === 'none' || (isCount(Number(total)) && Number(total) > 0)) &&
+  const normalizedTitle = title.trim().toLocaleLowerCase()
+  const duplicate = activeGoals.some(other => other.id !== goal?.id &&
+    other.title.trim().toLocaleLowerCase() === normalizedTitle &&
+    (other.subjectId ?? '') === subjectId && (other.routineItemId ?? '') === routineItemId)
+  const valid = !duplicate && title.trim() && (kind === 'none' || (isCount(Number(total)) && Number(total) > 0)) &&
     (!counted || current === '' || isCount(Number(current)))
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -39,6 +44,7 @@ export default function GoalEditor({ view, subjects, routines, onSave, onClose }
   }
   return <form className="goal-editor progress-form" onSubmit={submit}>
     <label>{tr('Goal name','ناوی ئامانج')}<input autoFocus maxLength={120} required value={title} onChange={e => setTitle(e.target.value)}/></label>
+    {duplicate && <small role="status">{tr('An active goal with this name already exists here.', 'ئامانجێکی چالاک بە هەمان ناو لێرە هەیە.')}</small>}
     <label>{tr('Deadline (optional)','کۆتا مۆڵەت (ئارەزوومەندانە)')}<input type="date" value={day} onChange={e => setDay(e.target.value)}/></label>
     <div className="goal-quick">{(['week','month'] as const).map(choice => <button type="button" key={choice} onClick={() => setDay(quickDue(choice))}>{choice === 'week' ? tr('In one week','دوای یەک هەفتە') : tr('In one month','دوای یەک مانگ')}</button>)}
       {day && <button type="button" onClick={() => setDay('')}>{tr('Clear date','سڕینەوەی بەروار')}</button>}</div>

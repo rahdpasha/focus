@@ -66,3 +66,14 @@ test('linked minute goals count matching sessions and honor precise legacy cutof
   assert.equal(goalView({...timed,deadline:null}, sessions, []).current, 20)
   assert.equal(goalView({...timed,deadline:null,status:'completed',completedAt:'2026-12-03T09:30:00Z'}, sessions, []).current, 10)
 })
+
+test('acknowledging an offline batch preserves a newer goal edit and a newly created goal', async () => {
+  const { pendingAfterUpload, mergeById } = await import('../src/storage/offlineSync.ts')
+  const edited = { ...goal, deadline:'2026-12-20' }
+  const extra = { ...goal, id:'additional' }
+  const current = [edited,extra]
+  const pending = pendingAfterUpload([goal.id,extra.id],[goal.id],[goal],current)
+  assert.deepEqual(pending,[goal.id,extra.id])
+  assert.deepEqual(mergeById([goal],current,pending),current)
+  assert.deepEqual(pendingAfterUpload(pending,pending,current,current),[])
+})

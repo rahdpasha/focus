@@ -23,6 +23,8 @@ import {
   hasOfflineMutations,
   loadOfflineMutationState,
   mergeOfflineMutations,
+  mergeById,
+  pendingAfterUpload,
   removeOfflineMutationId,
   saveOfflineMutationState,
   type OfflineMutationState,
@@ -243,13 +245,13 @@ export function useFocusData(
     workspacePreferencesVersion,
   ])
 
-  const mergePendingProgress = useCallback((remote: ProgressEntry[]) => {
-    const entries = new Map(remote.map(entry => [entry.id, entry]))
-    const pending = new Set(offlineMutations.current.progressIds)
-    for (const entry of latestLocalSnapshot.current.progressEntries) {
-      if (pending.has(entry.id)) entries.set(entry.id, entry)
-    }
-    return [...entries.values()]
+  const applyGoalAndProgressSnapshot = useCallback((remote: FocusDataSnapshot) => {
+    const local = latestLocalSnapshot.current
+    const changes = offlineMutations.current
+    const deleted = new Set(changes.deletedAdvancedGoalIds)
+    setAdvancedGoals(mergeById(remote.advancedGoals, local.advancedGoals, changes.advancedGoalIds)
+      .filter(goal => !deleted.has(goal.id)))
+    setProgressEntries(mergeById(remote.progressEntries, local.progressEntries, changes.progressIds))
   }, [])
 
   const recordPendingMutation =
@@ -736,14 +738,16 @@ export function useFocusData(
             )
           }
 
-          // A checkpoint may be added or edited while an offline batch is uploading.
-          const uploadedProgress = new Set(offlineChanges.progressIds)
-          const sent = new Map(localSnapshot.progressEntries.map(entry => [entry.id, entry]))
-          const current = new Map(latestLocalSnapshot.current.progressEntries.map(entry => [entry.id, entry]))
-          const pendingProgress = offlineMutations.current.progressIds.filter(id =>
-            !uploadedProgress.has(id) || sent.get(id) !== current.get(id))
-          offlineMutations.current = { ...createOfflineMutationState(), progressIds: pendingProgress }
-          offlineRecoveryRequested.current = pendingProgress.length > 0
+          const changes = offlineMutations.current
+          const latest = latestLocalSnapshot.current
+          const remaining = createOfflineMutationState()
+          remaining.progressIds = pendingAfterUpload(changes.progressIds, offlineChanges.progressIds,
+            localSnapshot.progressEntries, latest.progressEntries)
+          remaining.advancedGoalIds = pendingAfterUpload(changes.advancedGoalIds, offlineChanges.advancedGoalIds,
+            localSnapshot.advancedGoals, latest.advancedGoals)
+          remaining.deletedAdvancedGoalIds = changes.deletedAdvancedGoalIds.filter(id => !offlineChanges.deletedAdvancedGoalIds.includes(id))
+          offlineMutations.current = remaining
+          offlineRecoveryRequested.current = hasOfflineMutations(remaining)
           saveOfflineMutationState(authSession.user.id, offlineMutations.current)
           cloudSaveFailed.current =
             false
@@ -792,7 +796,7 @@ export function useFocusData(
         })
         
 
-        setProgressEntries(mergePendingProgress(cloudSnapshot.progressEntries))
+        applyGoalAndProgressSnapshot(cloudSnapshot)
         setSessions(cloudSnapshot.sessions)
         setDailyGoal(cloudSnapshot.dailyGoal)
         setWeeklyGoalState(
@@ -801,7 +805,6 @@ export function useFocusData(
         setWeeklyGoalsHistory(
           cloudSnapshot.weeklyGoalsHistory,
         )
-        setAdvancedGoals(cloudSnapshot.advancedGoals)
         setRoutineItems(cloudSnapshot.routineItems)
         const cloudNeedsPreferenceUpgrade =
           cloudSnapshot.workspacePreferencesVersion < 1
@@ -871,7 +874,7 @@ export function useFocusData(
     })()
   }, [
     initial,
-    mergePendingProgress,
+    applyGoalAndProgressSnapshot,
     authSession,
     networkRevision,
     cloudReady,
@@ -1569,7 +1572,9 @@ export function useFocusData(
       ...extras, status: "active", createdAt: new Date().toISOString(),
     }])
     if (!goal) return
-    setAdvancedGoals((previous) => [goal, ...previous])
+    const next = [goal, ...latestLocalSnapshot.current.advancedGoals]
+    latestLocalSnapshot.current = { ...latestLocalSnapshot.current, advancedGoals: next }
+    setAdvancedGoals(next)
     recordPendingMutation(
       (mutations) => {
         addOfflineMutationId(
@@ -1585,14 +1590,16 @@ export function useFocusData(
     patch: Partial<Omit<AdvancedGoal, "id" | "createdAt">>,
   ) => {
     const changedAt = new Date().toISOString()
-    setAdvancedGoals(previous => previous.map(goal => {
+    const next = latestLocalSnapshot.current.advancedGoals.map(goal => {
       if (goal.id !== id) return goal
       const updated = { ...goal, ...patch }
       if (patch.status && patch.status !== goal.status) {
         updated.completedAt = patch.status === "completed" ? changedAt : undefined
       }
       return updated
-    }))
+    })
+    latestLocalSnapshot.current = { ...latestLocalSnapshot.current, advancedGoals: next }
+    setAdvancedGoals(next)
     recordPendingMutation(
       (mutations) => {
         addOfflineMutationId(
@@ -2239,7 +2246,7 @@ export function useFocusData(
             })
             
 
-            setProgressEntries(mergePendingProgress(cloudSnapshot.progressEntries))
+            applyGoalAndProgressSnapshot(cloudSnapshot)
             setSessions(cloudSnapshot.sessions)
             setDailyGoal(cloudSnapshot.dailyGoal)
             setWeeklyGoalState(
@@ -2248,7 +2255,6 @@ export function useFocusData(
             setWeeklyGoalsHistory(
               cloudSnapshot.weeklyGoalsHistory,
             )
-            setAdvancedGoals(cloudSnapshot.advancedGoals)
             setRoutineItems(cloudSnapshot.routineItems)
             setSettings(cloudSnapshot.settings)
             setWorkspacePreferencesVersion(
@@ -2391,7 +2397,7 @@ export function useFocusData(
 
       if (supabase) void supabase.removeChannel(channel)
     }
-  }, [userId, cloudReady, mergePendingProgress])
+  }, [userId, cloudReady, applyGoalAndProgressSnapshot])
 
   return { subjects, activeSubjectId, progressEntries, saveProgress, sessions, dailyGoal, weeklyGoal, weeklyGoalsHistory, advancedGoals, routineItems, settings, cloudStatus, setDailyGoal: setDailyGoalValue, setWeeklyGoal, setSettings, updateSettings, addSession, deleteSession, addSubject, deleteSubject, selectSubject, addRoutineItem, updateRoutineItem, deleteRoutineItem, addAdvancedGoal, updateAdvancedGoal, deleteAdvancedGoal, exportData, importData, flushCloudChanges }
 }

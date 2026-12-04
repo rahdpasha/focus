@@ -30,6 +30,8 @@ try {
     await button(manager,'Save goal').click()
     await manager.getByText('No deadline').waitFor()
     await button(manager,'Add goal').click()
+    await manager.getByLabel('Goal name').fill(' Practice English ')
+    assert.equal(await button(manager,'Save goal').isDisabled(),true)
     await manager.getByLabel('Goal name').fill(current)
     await manager.getByLabel('Link to an activity').selectOption(JSON.stringify(['books','atomic']))
     await manager.getByLabel('Measure progress').selectOption('chapters')

@@ -42,7 +42,7 @@ export default function GoalsPanel({ goals, sessions, entries, subjects, routine
   }
   return <section className="glass-panel goal-manager" aria-label={tr('Goals','ئامانجەکان')}>
     <header className="goal-row-heading"><h2>{tr('Goals','ئامانجەکان')}</h2>{editor === null && <button className="cyber-btn" onClick={() => setEditor('new')}>{tr('Add goal','زیادکردنی ئامانج')}</button>}</header>
-    {editor !== null ? <GoalEditor key={editor} view={editing} subjects={subjects} routines={routines} onClose={() => setEditor(null)} onSave={draft => {
+    {editor !== null ? <GoalEditor key={editor} view={editing} activeGoals={views.filter(v => !v.complete).map(v => v.goal)} subjects={subjects} routines={routines} onClose={() => setEditor(null)} onSave={draft => {
       if (editing) onUpdate(editing.goal.id, draft)
       else onAdd(draft.title,draft.targetMinutes,draft.deadline,draft.priority,draft.subjectId,{routineItemId:draft.routineItemId,measure:draft.measure})
       setEditor(null)

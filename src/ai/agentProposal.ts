@@ -41,7 +41,7 @@ export type AgentProposal =
       title: string
       subjectId?: string
       targetMinutes: number
-      deadline: string
+      deadline: string | null
       priority: AdvancedGoal['priority']
       status: AdvancedGoal['status']
     }
@@ -317,15 +317,8 @@ export function parseAgentProposal(
         10_080,
       ) ??
       existing.targetMinutes
-    const deadlineText =
-      cleanText(
-        candidate.deadline,
-        80,
-      ) || existing.deadline || ''
-    const deadline =
-      new Date(
-        deadlineText,
-      )
+    const deadlineText = cleanText(candidate.deadline, 80) || existing.deadline
+    const deadline = deadlineText ? new Date(deadlineText) : null
     const priority =
       candidate.priority ===
         'high' ||
@@ -358,9 +351,7 @@ export function parseAgentProposal(
           : existing.status
 
     if (
-      Number.isNaN(
-        deadline.getTime(),
-      ) ||
+      (deadline && Number.isNaN(deadline.getTime())) ||
       (
         requestedSubject &&
         !subjectId
@@ -375,8 +366,7 @@ export function parseAgentProposal(
       title,
       subjectId,
       targetMinutes,
-      deadline:
-        deadline.toISOString(),
+      deadline: deadlineText?.length === 10 ? deadlineText : deadline?.toISOString() ?? null,
       priority,
       status,
     }

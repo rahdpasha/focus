@@ -146,6 +146,7 @@ export default function RoutinePage({
 }: RoutinePageProps) {
   const { t, tr, language } = useI18n()
   const [activityFilter, setActivityFilter] = useState('')
+  const activeFilter = routineItems.some(item => item.subjectId === activityFilter) ? activityFilter : ''
   const [title, setTitle] =
     useState('')
   const [subjectId, setSubjectId] =
@@ -878,10 +879,10 @@ export default function RoutinePage({
 
           <div className="routine-config-list">
             {routineItems.length > 1 && <label className="goal-filters">{tr('Filter activities by subject','پاڵاوتنی چالاکییەکان بەپێی بابەت')}
-              <select aria-label={tr('Filter activities by subject','پاڵاوتنی چالاکییەکان بەپێی بابەت')} value={activityFilter} onChange={e => setActivityFilter(e.target.value)}>
+              <select aria-label={tr('Filter activities by subject','پاڵاوتنی چالاکییەکان بەپێی بابەت')} value={activeFilter} onChange={e => setActivityFilter(e.target.value)}>
                 <option value="">{tr('All subjects','هەموو بابەتەکان')}</option>{subjects.filter(s => routineItems.some(r => r.subjectId === s.id)).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select></label>}
-            {routineItems.filter(item => !activityFilter || routineItems.length < 2 || item.subjectId === activityFilter).map(
+            {routineItems.filter(item => !activeFilter || routineItems.length < 2 || item.subjectId === activeFilter).map(
               (item) => {
                 const subject =
                   subjects.find(
