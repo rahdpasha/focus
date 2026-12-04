@@ -1160,20 +1160,14 @@ export function useFocusData(
   }
 
   const addSubject = (name: string, color: string) => {
-    setSubjects((previous) => {
-      const newSubject = createSubject(previous, name, color)
-      if (!newSubject) return previous
-      setActiveSubjectId(newSubject.id)
-      recordPendingMutation(
-        (mutations) => {
-          addOfflineMutationId(
-            mutations.subjectIds,
-            newSubject.id,
-          )
-        },
-      )
-      return [...previous, newSubject]
-    })
+    const snapshot = latestLocalSnapshot.current
+    const subject = createSubject(snapshot.subjects, name, color)
+    if (!subject) return
+    const nextSubjects = [...snapshot.subjects, subject]
+    latestLocalSnapshot.current = { ...snapshot, subjects: nextSubjects, activeSubjectId: subject.id }
+    setSubjects(nextSubjects)
+    setActiveSubjectId(subject.id)
+    recordPendingMutation((mutations) => addOfflineMutationId(mutations.subjectIds, subject.id))
   }
 
   const deleteSubject = (id: string) => {
