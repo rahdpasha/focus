@@ -26,8 +26,12 @@ try {
     const action = name => page.getByRole('button', { name, exact: true })
     const dialog = page.getByRole('dialog')
     const read = key => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key)
+    const choose = async name => {
+      await action('Choose activity').click()
+      await dialog.getByRole('button',{name:new RegExp(name)}).click()
+    }
     const timerKey = 'focus.activeTimer.v1:local'
-    await page.getByLabel('Activity', { exact: true }).selectOption('book-0')
+    await choose('Atomic Habits')
     await page.getByText('Yesterday', { exact: true }).waitFor()
     await action('Start focus').click()
     const started = await read(timerKey)
@@ -37,7 +41,7 @@ try {
     assert.equal((await read(timerKey)).isStudying, true)
     await page.reload()
     await action('Pause').waitFor()
-    assert.equal(await page.getByLabel('Activity', { exact: true }).inputValue(), 'book-0')
+    await page.locator('.activity-picker-trigger').getByText('Atomic Habits').waitFor()
 
     // Let two focus cycles expire with a break in between. Both should log without opening a form.
     async function expire() {
@@ -81,7 +85,7 @@ try {
     await action('Save changes').click()
     await dialog.getByText('Chapter 11, page 85').waitFor()
     await action('Close').click()
-    await page.getByLabel('Activity', { exact: true }).selectOption('book-1')
+    await choose('Second book')
     assert.equal(await page.locator('.activity-resume').count(), 0)
     await action('Done for Today').click()
     await dialog.getByLabel('Continue next time').fill('Page 9')
@@ -89,7 +93,7 @@ try {
     assert.equal(await page.locator('.activity-resume').getByText('Chapter 13').count(), 0)
     await page.reload()
     await page.locator('.activity-resume').getByText('Page 9').waitFor()
-    await page.getByLabel('Activity', { exact: true }).selectOption('book-0')
+    await choose('Atomic Habits')
     await page.locator('.activity-resume').getByText('Chapter 13').waitFor()
     await action('Done for Today').click()
     await action('Finish without saving progress').click()

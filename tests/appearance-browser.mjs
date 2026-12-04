@@ -49,6 +49,7 @@ try {
   await page.getByRole('button', { name: 'Restore saved', exact: true }).click()
   assert.equal(await page.getByLabel('Background', { exact: true }).inputValue(), '#171429')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.locator('.theme-transfer summary').click()
   const downloadEvent = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export theme', exact: true }).click()
   const download = await downloadEvent
@@ -91,7 +92,7 @@ try {
       if (theme === 'white') assert.equal(await token(page, '--void-bg'), '#ffffff')
       for (let tab = 0; tab < 4; tab++) {
         await page.locator('.calm-nav button').nth(tab).click()
-        if (tab === 2) await page.locator('.league-v4-signed-out').waitFor()
+        if (tab === 2) { await page.locator('.calm-tabs').getByRole('button',{name:'League'}).click(); await page.locator('.league-v4-signed-out').waitFor() }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}/${theme}/${tab} overflow`)
         if (width < 768) assert.equal(await page.locator('.calm-nav').evaluate(el => getComputedStyle(el).position), 'fixed')
         if (width < 768) {
@@ -106,7 +107,9 @@ try {
         pageChecks++
       }
     }
-    await settings(page); await page.locator('.calm-manage').click(); await page.locator('dialog.calm-modal').waitFor({state:'visible'}); assert.ok(await page.locator('dialog.calm-modal').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 2)); await page.keyboard.press('Escape'); await settings(page); await page.locator('.theme-option-dark').click(); await page.locator('.theme-option-custom').click()
+    await page.locator('.calm-nav').getByRole('button',{name:'Plan',exact:true}).click()
+    await page.locator('.goal-manager').waitFor()
+    await settings(page); await page.locator('.theme-option-dark').click(); await page.locator('.theme-option-custom').click()
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     if (width === 390) await page.screenshot({ path: 'qa/after-custom-mobile.png', fullPage: true, animations: 'disabled' })
     await context.close()

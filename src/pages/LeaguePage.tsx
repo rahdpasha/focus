@@ -869,6 +869,109 @@ export default function LeaguePage({
         </section>
       )}
 
+      <div className="league-v4-period-bar">
+        <div>
+          <span>{tr('Time range', 'ماوەی کات')}</span>
+          <strong>
+            {period === 'week' ? tr('This week', 'ئەم هەفتەیە') : tr('This month', 'ئەم مانگە')}
+          </strong>
+        </div>
+
+        <div className="league-v4-period-switch">
+          {(['week', 'month'] as LeaguePeriod[]).map((item) => (
+            <button
+              key={item}
+              aria-pressed={period === item}
+              type="button"
+              className={period === item ? 'active' : ''}
+              onClick={() => void switchPeriod(item)}
+            >
+              {item === 'week' ? tr('Week', 'هەفتە') : tr('Month', 'مانگ')}
+            </button>
+          ))}
+        </div>
+      </div>
+
+        <section className="league-v4-board">
+          <div className="league-v4-section-head">
+            <div>
+              <span>{tr('Standings', 'ڕیزبەندی')}</span>
+              <h3>
+                {period === 'week' ? tr('Weekly standings', 'ڕیزبەندی هەفتانە') : tr('Monthly standings', 'ڕیزبەندی مانگانە')}
+              </h3>
+            </div>
+            <Trophy size={20} />
+          </div>
+
+          {loading ? (
+            <div className="league-v4-empty">{tr('Updating standings…', 'ڕیزبەندی نوێ دەکرێتەوە…')}</div>
+          ) : entries.length === 0 ? (
+            <div className="league-v4-empty">
+              {tr('No public competitors yet. The first learner can claim the board.', 'هێشتا هیچ بەشداربوویەکی گشتی نییە. یەکەم خوێنەر دەتوانێت سەرەوەی ڕیزبەندی بگرێت.')}
+            </div>
+          ) : (
+            <div className="league-v4-rows">
+              {entries.map((entry) => (
+                <div
+                  key={`${entry.publicName}-${entry.rank}`}
+                  className={`league-v4-row ${
+                    entry.isCurrentUser ? 'is-you' : ''
+                  }`}
+                >
+                  <div className="league-v4-row-rank">
+                    #{entry.rank}
+                  </div>
+
+                  <div className="league-v4-row-avatar">
+                    {entry.publicName.slice(0, 1).toUpperCase()}
+                  </div>
+
+                  <div className="league-v4-row-person">
+                    <strong>
+                      {entry.publicName}
+                      {entry.isCurrentUser ? ` · ${tr('You', 'تۆ')}` : ''}
+                    </strong>
+                    {isDefendingChampion(entry) && (
+                      <span className="league-v4-defending-badge">
+                        <ShieldCheck size={11} />
+                        {tr(
+                          'Defending champion',
+                          'پاڵەوانی بەرگریکار',
+                        )}
+                      </span>
+                    )}
+                    {championCountFor(entry) > 0 && (
+                      <span
+                        className={`league-v4-title-badge tier-${championTier(
+                          championCountFor(entry),
+                        )}`}
+                        title={championTierLabel(
+                          championCountFor(entry),
+                          tr,
+                        )}
+                      >
+                        <Crown size={11} />
+                        {tr(
+                          `×${championCountFor(entry)} champion`,
+                          `×${championCountFor(entry)} پاڵەوان`,
+                        )}
+                      </span>
+                    )}
+                    <span>
+                      {entry.scoredDays} {tr('scored days', 'ڕۆژی خاڵدار')} ·{' '}
+                      {formatFocusedTime(entry.totalSeconds, language)} {tr('focused', 'سەرنج')}
+                    </span>
+                  </div>
+
+                  <div className="league-v4-row-points">
+                    <strong>{entry.points}</strong>
+                    <span>{tr('pts', 'خاڵ')}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       <details className="league-v4-hero calm-disclosure"><summary>{tr("Scoring & your rank", "خاڵەکان و پلەکەت")}</summary>
         <div className="league-v4-orbit league-v4-orbit-a" />
         <div className="league-v4-orbit league-v4-orbit-b" />
@@ -939,28 +1042,6 @@ export default function LeaguePage({
           </div>
         </div>
       </details>
-
-      <div className="league-v4-period-bar">
-        <div>
-          <span>{tr('Time range', 'ماوەی کات')}</span>
-          <strong>
-            {period === 'week' ? tr('This week', 'ئەم هەفتەیە') : tr('This month', 'ئەم مانگە')}
-          </strong>
-        </div>
-
-        <div className="league-v4-period-switch">
-          {(['week', 'month'] as LeaguePeriod[]).map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={period === item ? 'active' : ''}
-              onClick={() => void switchPeriod(item)}
-            >
-              {item === 'week' ? tr('Week', 'هەفتە') : tr('Month', 'مانگ')}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <details className="league-v4-podium-shell calm-disclosure"><summary>{tr("This week’s leaders", "سەرپێشەکانی ئەم هەفتەیە")}</summary>
         <div className="league-v4-section-head">
@@ -1225,87 +1306,8 @@ export default function LeaguePage({
         </details>
       )}
 
-      <div className="league-v4-grid">
-        <section className="league-v4-board">
-          <div className="league-v4-section-head">
-            <div>
-              <span>{tr('Standings', 'ڕیزبەندی')}</span>
-              <h3>
-                {period === 'week' ? tr('Weekly standings', 'ڕیزبەندی هەفتانە') : tr('Monthly standings', 'ڕیزبەندی مانگانە')}
-              </h3>
-            </div>
-            <Trophy size={20} />
-          </div>
+      <div className="league-v4-grid league-details-grid">
 
-          {loading ? (
-            <div className="league-v4-empty">{tr('Updating standings…', 'ڕیزبەندی نوێ دەکرێتەوە…')}</div>
-          ) : entries.length === 0 ? (
-            <div className="league-v4-empty">
-              {tr('No public competitors yet. The first learner can claim the board.', 'هێشتا هیچ بەشداربوویەکی گشتی نییە. یەکەم خوێنەر دەتوانێت سەرەوەی ڕیزبەندی بگرێت.')}
-            </div>
-          ) : (
-            <div className="league-v4-rows">
-              {entries.map((entry) => (
-                <div
-                  key={`${entry.publicName}-${entry.rank}`}
-                  className={`league-v4-row ${
-                    entry.isCurrentUser ? 'is-you' : ''
-                  }`}
-                >
-                  <div className="league-v4-row-rank">
-                    #{entry.rank}
-                  </div>
-
-                  <div className="league-v4-row-avatar">
-                    {entry.publicName.slice(0, 1).toUpperCase()}
-                  </div>
-
-                  <div className="league-v4-row-person">
-                    <strong>
-                      {entry.publicName}
-                      {entry.isCurrentUser ? ` · ${tr('You', 'تۆ')}` : ''}
-                    </strong>
-                    {isDefendingChampion(entry) && (
-                      <span className="league-v4-defending-badge">
-                        <ShieldCheck size={11} />
-                        {tr(
-                          'Defending champion',
-                          'پاڵەوانی بەرگریکار',
-                        )}
-                      </span>
-                    )}
-                    {championCountFor(entry) > 0 && (
-                      <span
-                        className={`league-v4-title-badge tier-${championTier(
-                          championCountFor(entry),
-                        )}`}
-                        title={championTierLabel(
-                          championCountFor(entry),
-                          tr,
-                        )}
-                      >
-                        <Crown size={11} />
-                        {tr(
-                          `×${championCountFor(entry)} champion`,
-                          `×${championCountFor(entry)} پاڵەوان`,
-                        )}
-                      </span>
-                    )}
-                    <span>
-                      {entry.scoredDays} {tr('scored days', 'ڕۆژی خاڵدار')} ·{' '}
-                      {formatFocusedTime(entry.totalSeconds, language)} {tr('focused', 'سەرنج')}
-                    </span>
-                  </div>
-
-                  <div className="league-v4-row-points">
-                    <strong>{entry.points}</strong>
-                    <span>{tr('pts', 'خاڵ')}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
 
         <aside className="league-v4-side">
           {profile.optIn && (

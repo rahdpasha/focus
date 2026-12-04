@@ -4,7 +4,6 @@ import {
 } from 'react'
 import {
   ArrowRight,
-  BrainCircuit,
   LockKeyhole,
   Sparkles,
 } from 'lucide-react'
@@ -468,22 +467,23 @@ export default function AdvisorPage({
           aria-busy={loading}
         >
           <div className="advisor-v5-main">
-            <div className="focus-pulse-kicker">
-              <BrainCircuit
-                size={16}
-              />
-              {tr('Study intelligence', 'زیرەکی خوێندن')}
-            </div>
-
-            <h2>
-              {tr('Turn your study pattern into a next move.', 'شێوازی خوێندنت بگۆڕە بە هەنگاوی داهاتوو.')}
-            </h2>
-
-            <p className="advisor-v5-intro">
-              {tr('FOCUS starts with your real study data, then turns the pattern into one practical recommendation.', 'FOCUS لە داتای ڕاستەقینەی خوێندنتەوە دەست پێ دەکات و دواتر بە یەک پێشنیاری کرداری دەیگۆڕێت.')}
-            </p>
-
+            <h2>{tr('What would you like to work on?', 'دەتەوێت کار لەسەر چی بکەیت؟')}</h2>
             <div className="advisor-form">
+              <textarea
+                aria-label={tr('Ask the FOCUS Advisor', 'لە ڕاوێژکاری FOCUS بپرسە')}
+                value={question}
+                maxLength={500}
+                onChange={(
+                  event,
+                ) =>
+                  setQuestion(
+                    event.target
+                      .value,
+                  )
+                }
+                placeholder={tr('Ask FOCUS about your next session, consistency, balance, or week.', 'لە FOCUS دەربارەی سێشنی داهاتوو، بەردەوامی، هاوسەنگی یان هەفتەکەت بپرسە.')}
+              />
+              <details className="advisor-examples"><summary>{tr('Example questions','نموونەی پرسیارەکان')}</summary>
               <div className="advisor-quick-prompts">
                 {quickPrompts.map(
                   (prompt) => (
@@ -502,20 +502,7 @@ export default function AdvisorPage({
                 )}
               </div>
 
-              <textarea
-                aria-label={tr('Ask the FOCUS Advisor', 'لە ڕاوێژکاری FOCUS بپرسە')}
-                value={question}
-                maxLength={500}
-                onChange={(
-                  event,
-                ) =>
-                  setQuestion(
-                    event.target
-                      .value,
-                  )
-                }
-                placeholder={tr('Ask FOCUS about your next session, consistency, balance, or week.', 'لە FOCUS دەربارەی سێشنی داهاتوو، بەردەوامی، هاوسەنگی یان هەفتەکەت بپرسە.')}
-              />
+              </details>
 
               <button
                 type="button"

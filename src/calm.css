@@ -44,7 +44,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
 @media(min-width:769px){.calm-focus-grid{min-height:560px}}
 @media(max-width:900px){.calm-topbar{padding-inline:28px}.calm-nav button{padding-inline:13px}.calm-content{padding-inline:25px}.calm-page-heading h1{font-size:29px}.calm-focus-grid{gap:20px;grid-template-columns:minmax(0,1.4fr) minmax(240px,1fr)}.calm-timer-card{padding-inline:20px}}
 @media(max-width:768px){
- .calm-topbar{height:74px;padding:0 22px;margin:0 16px;gap:10px}.calm-brand{font-size:25px}.calm-content{padding:28px 20px calc(115px + env(safe-area-inset-bottom))}.calm-nav{position:fixed;bottom:0;inset-inline:0;z-index:50;background:var(--card-bg);border-top:1px solid var(--card-border);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 22px #203b3405}.calm-nav button{flex-direction:column;gap:3px;font-size:10px;min-height:54px;border-radius:10px;padding:6px 3px}.calm-nav button[aria-current]{background:var(--primary-soft)}.calm-app:has(input:focus,textarea:focus,select:focus) .calm-nav{display:none}.calm-page-heading{align-items:start;margin-bottom:22px;gap:12px}.calm-page-heading h1{font-size:27px;max-width:300px;letter-spacing:-.9px}.calm-page-heading .calm-streak{font-size:10px;padding:6px 9px;margin-top:4px}.calm-eyebrow{font-size:9px;letter-spacing:1.5px}.calm-focus-grid,.calm-progress-grid,.calm-app .league-v4-grid{grid-template-columns:minmax(0,1fr)}.calm-timer-card{padding:18px 20px 12px;border-radius:18px}.calm-subject-picker{padding-bottom:12px}.calm-timer-body{padding:17px 0 5px}.calm-app .timer-v5-ring{width:min(100%,310px);margin-top:0}.calm-app .timer-v5-time{font-size:65px}.calm-app .timer-v5-actions>button{min-height:52px}.calm-app .timer-v5-status{margin-bottom:10px}.calm-focus-aside{gap:18px}.calm-today{padding:22px;border-radius:16px}.calm-today-value{margin:5px 0 15px}.calm-today-value strong{font-size:40px}.calm-today-value span{max-width:none}.calm-plan{padding:0 5px}.calm-quiet-note{display:none}.calm-progress-grid{gap:18px;margin-bottom:18px}.calm-progress-grid>section{padding:22px;border-radius:16px}.calm-goal-card{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:start;gap:10px}.calm-goal-ring{grid-column:2;grid-row:1/4;width:135px;height:135px;margin:0 auto}.calm-goal-ring strong{font-size:30px}.calm-goal-card .calm-streak{width:fit-content}.calm-goal-card p{margin:0}.calm-tabs{gap:3px}.calm-tabs button{font-size:12px;padding:8px 11px}.calm-chart-total strong{font-size:38px}.calm-chart-total>span{font-size:11px}.calm-bars{gap:10px}.calm-content .page-header h1{font-size:29px}.calm-app .settings-section{padding:20px}.calm-app .settings-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calm-app .settings-three-grid,.calm-app .settings-control-grid{grid-template-columns:1fr}.calm-app .settings-v4-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.calm-app .settings-v4-tab{padding:8px 3px;font-size:12px}.calm-app .league-v4-board{padding:18px}.calm-app .league-v4-row{gap:8px;grid-template-columns:26px 32px minmax(0,1fr) auto}.calm-app .league-v4-row-avatar{width:30px;height:30px}.calm-app .league-v4-podium{grid-template-columns:1fr}.calm-app .league-v4-rule-row{grid-template-columns:1fr}.calm-app .league-v4-champion-spotlight{flex-wrap:wrap}.calm-app .history-toolbar{flex-wrap:wrap;gap:10px}.calm-app .history-search{width:100%;min-width:0}.calm-app .history-filters{flex-wrap:wrap}
+ .calm-topbar{height:74px;padding:0 22px;margin:0 16px;gap:10px}.calm-brand{font-size:25px}.calm-content{padding:28px 20px calc(115px + env(safe-area-inset-bottom))}.calm-nav{position:fixed;bottom:0;inset-inline:0;z-index:50;background:var(--card-bg);border-top:1px solid var(--card-border);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 22px #203b3405}.calm-nav button{flex-direction:column;gap:3px;font-size:10px;min-height:54px;border-radius:10px;padding:6px 3px}.calm-nav button[aria-current]{background:var(--primary-soft)}.calm-app[data-keyboard] .calm-nav{display:none}.calm-page-heading{align-items:start;margin-bottom:22px;gap:12px}.calm-page-heading h1{font-size:27px;max-width:300px;letter-spacing:-.9px}.calm-page-heading .calm-streak{font-size:10px;padding:6px 9px;margin-top:4px}.calm-eyebrow{font-size:9px;letter-spacing:1.5px}.calm-focus-grid,.calm-progress-grid,.calm-app .league-v4-grid{grid-template-columns:minmax(0,1fr)}.calm-timer-card{padding:18px 20px 12px;border-radius:18px}.calm-subject-picker{padding-bottom:12px}.calm-timer-body{padding:17px 0 5px}.calm-app .timer-v5-ring{width:min(100%,310px);margin-top:0}.calm-app .timer-v5-time{font-size:65px}.calm-app .timer-v5-actions>button{min-height:52px}.calm-app .timer-v5-status{margin-bottom:10px}.calm-focus-aside{gap:18px}.calm-today{padding:22px;border-radius:16px}.calm-today-value{margin:5px 0 15px}.calm-today-value strong{font-size:40px}.calm-today-value span{max-width:none}.calm-plan{padding:0 5px}.calm-quiet-note{display:none}.calm-progress-grid{gap:18px;margin-bottom:18px}.calm-progress-grid>section{padding:22px;border-radius:16px}.calm-goal-card{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:start;gap:10px}.calm-goal-ring{grid-column:2;grid-row:1/4;width:135px;height:135px;margin:0 auto}.calm-goal-ring strong{font-size:30px}.calm-goal-card .calm-streak{width:fit-content}.calm-goal-card p{margin:0}.calm-tabs{gap:3px}.calm-tabs button{font-size:12px;padding:8px 11px}.calm-chart-total strong{font-size:38px}.calm-chart-total>span{font-size:11px}.calm-bars{gap:10px}.calm-content .page-header h1{font-size:29px}.calm-app .settings-section{padding:20px}.calm-app .settings-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calm-app .settings-three-grid,.calm-app .settings-control-grid{grid-template-columns:1fr}.calm-app .settings-v4-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.calm-app .settings-v4-tab{padding:8px 3px;font-size:12px}.calm-app .league-v4-board{padding:18px}.calm-app .league-v4-row{gap:8px;grid-template-columns:26px 32px minmax(0,1fr) auto}.calm-app .league-v4-row-avatar{width:30px;height:30px}.calm-app .league-v4-podium{grid-template-columns:1fr}.calm-app .league-v4-rule-row{grid-template-columns:1fr}.calm-app .league-v4-champion-spotlight{flex-wrap:wrap}.calm-app .history-toolbar{flex-wrap:wrap;gap:10px}.calm-app .history-search{width:100%;min-width:0}.calm-app .history-filters{flex-wrap:wrap}
 }
 @media(max-width:380px){.calm-content{padding-inline:14px}.calm-page-heading{flex-wrap:wrap}.calm-page-heading h1{font-size:26px}.calm-timer-card{padding-inline:14px}.calm-app .timer-v5-time{font-size:58px}.calm-app .duration-v5-presets button{padding-inline:8px}.calm-goal-ring{width:115px;height:115px}.calm-app .timer-v5-actions{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -629,3 +629,139 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   background: var(--void-surface); color: var(--text-primary); font: inherit; font-size: .85rem; cursor: pointer;
 }
 .goal-archive summary { cursor: pointer; }
+
+/* Shared workspace surfaces and controls. All colors follow the selected theme. */
+.calm-content .page-container { min-width: 0; }
+.calm-content :where(h1,h2,h3,button,summary,label,p) { overflow-wrap: anywhere; }
+.calm-app :where(button,input,select,textarea,summary,a):focus-visible,
+.auth-screen :where(button,input):focus-visible {
+  outline: 3px solid var(--primary); outline-offset: 3px;
+}
+.today-total, .activity-search, .last-activity, .activity-picker-trigger {
+  display: flex; align-items: center; gap: .7rem;
+}
+.today-total { font-size: .85rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.activity-picker-trigger, .last-activity {
+  width: 100%; padding: 12px 14px; border-radius: 14px; text-align: start;
+  background: var(--card-bg); color: var(--text-primary); border: 1px solid var(--card-border);
+}
+.activity-picker-trigger > span:nth-child(2), .last-activity > span { flex: 1; min-width: 0; }
+.activity-picker-trigger strong, .last-activity strong { display: block; font-size: 1.07rem; overflow-wrap: anywhere; }
+.activity-picker-trigger small, .last-activity small, .activity-picker li small { display: block; color:var(--text-secondary); font-size:.8rem; }
+.activity-symbol { display:grid;place-items:center;width:40px;height:40px;flex:none;background:var(--primary-soft);color:var(--primary);border-radius:12px; }
+.calm-app .calm-timer-card { border-radius: 22px; box-shadow: var(--shadow-sm); }
+.calm-app .timer-v5-time { font-variant-numeric: tabular-nums; direction:ltr; }
+.calm-app .timer-v5-ring-track { stroke: var(--card-border); }
+.calm-app .timer-v5-status { letter-spacing: normal; }
+.calm-app .timer-v5-actions .timer-v5-primary, .calm-app .timer-v5-actions .pause {
+  width: min(100%,23rem); justify-content: center; margin-inline: auto; border-radius: 14px; min-height: 50px;
+}
+.calm-app .timer-v5-actions .pause { color:var(--primary);background:var(--primary-soft); }
+.activity-resume { border-inline-start: 3px solid var(--primary); padding: 10px 14px; }
+.resume-preview, .activity-preview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+.resume-preview { font-size:1rem;line-height:1.45;margin:.3rem 0;text-align:start; }
+.calm-app .activity-resume header, .activity-resume small { text-align:start; }
+.calm-app .calm-focus-aside .calm-plan { padding:16px; border:1px solid var(--card-border); border-radius:16px; background:var(--card-bg); }
+.calm-app .calm-focus-aside { align-content: start; }
+.calm-app .calm-plan .goal-row:last-child { padding-block-end:0; }
+.calm-app .calm-focus-aside .calm-advisor-link { padding-inline:12px; background:transparent; box-shadow:none; }
+.calm-modal:has(.activity-picker) { width:min(500px,calc(100% - 24px)); }
+.activity-search { padding-inline:12px; background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;color:var(--text-secondary); }
+.activity-search input { min-width:0;flex:1;min-height:46px;background:transparent;color:var(--text-primary);border:0;font:inherit; }
+.activity-picker ul { list-style:none;margin:12px 0;padding:0; }
+.activity-picker li + li { border-block-start:1px solid var(--card-border); }
+.activity-picker li button { width:100%; display:flex;gap:12px;align-items:center; text-align:start; padding:12px 8px; background:transparent;border:0;color:var(--text-primary);font:inherit; }
+.activity-picker li button > span:nth-child(2) { flex:1;min-width:0; }
+.activity-picker li button[aria-pressed=true] { background:var(--primary-soft);border-radius:10px; }
+.activity-dot {width:9px;height:9px;border-radius:50%;flex:none;}
+.activity-picker .activity-preview {margin-top:4px;}
+.calm-app .plan-v4-tabs, .calm-app .calm-tabs, .calm-app .settings-v4-tabs { display:flex;flex-wrap:wrap;gap:5px;overflow:visible; }
+.calm-app .plan-v4-tabs button, .calm-app .calm-tabs button, .calm-app .settings-v4-tabs button {
+  width:auto;min-width:0; min-height:44px;padding:8px 14px; font:inherit;font-size:.9rem;border-radius:10px;
+}
+.calm-app .plan-v4-tabs button[aria-current], .calm-app .settings-v4-tabs button[aria-current] { color:var(--primary);background:var(--primary-soft); }
+.calm-app .plan-v4-body > .page-container > .page-header:has(.page-header-action) { display:flex; justify-content:flex-end; }
+.calm-app .plan-v4-body > .page-container > .page-header:has(.page-header-action) .page-header-copy { display:none; }
+.workspace-disclosure, .workspace-busy { padding:16px;border:1px solid var(--card-border);border-radius:14px;background:var(--card-bg); }
+.workspace-disclosure > summary, .goal-options summary, .routine-schedule summary, .theme-transfer summary, .advisor-examples summary, .goal-measure-choice summary {
+  cursor:pointer;color:var(--text-primary);min-height:44px;align-content:center;font-weight:600;
+}
+.workspace-disclosure[open] > summary { margin-block-end:10px; }
+.plan-review[open] > section { margin-block:10px; }
+.goal-options { margin-inline-start:auto; }
+.goal-options > div { display:flex;flex-wrap:wrap;gap:5px; }
+.goal-options[open] { flex-basis:100%; }
+.goal-row-heading small {overflow-wrap:anywhere;}
+.calm-app .goal-manager .goal-actions button, .calm-app .goal-quick button, .calm-app .progress-link { min-height:44px; }
+.calm-app .routine-schedule {width:100%;grid-column:1/-1;}
+.auth-screen .auth-shell { width:min(100%,430px); margin:auto; display:block; }
+.auth-card-head .auth-wordmark { font-size:24px;font-weight:700;letter-spacing:-.06em;text-transform:none;color:var(--primary); }
+.auth-card-head h1 { margin:.75rem 0 .35rem;font-size:clamp(1.6rem,4vw,2rem);line-height:1.2; }
+.auth-card .auth-field input {font-size:16px;}
+.calm-app .goal-editor input, .calm-app .goal-editor select, .calm-app .progress-form input, .calm-app .progress-form textarea { text-align:start; }
+[dir=rtl] .calm-content :where(h1,h2,h3,strong,button) {letter-spacing:normal;}
+@media(min-width:769px) {
+  .calm-app:not(.calm-app--muse) .calm-content { max-width:1160px;margin-inline:auto; }
+  .calm-app .calm-focus-grid {grid-template-columns:minmax(0,1.55fr) minmax(255px,1fr); align-items:start;}
+  .calm-app .calm-timer-body {max-width:570px;margin-inline:auto;}
+  .calm-app .goal-editor {max-width:640px;}
+  .calm-app .plan-v4-body {max-width:960px;margin-inline:auto;}
+}
+@media(max-width:768px) {
+  .calm-app:not(.calm-app--muse) .calm-content { padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important; }
+  .calm-app .experience-switch button {min-height:44px;}
+  .calm-app .timer-v5-ring {width:clamp(150px,min(55vw,28svh),225px);}
+  .calm-app .timer-v5-time {font-size:clamp(42px,12vw,60px);}
+  .calm-app .timer-v5-ring svg {overflow:visible;}
+  .calm-app .calm-focus-grid {gap:16px;}
+  .calm-app .duration-v5-presets > button {min-height:44px;}
+  .calm-app .plan-v4-tabs, .calm-app .settings-v4-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+  .calm-app .plan-v4-tabs button, .calm-app .settings-v4-tabs button {padding:6px 3px;white-space:normal;font-size:.82rem;}
+  .calm-app .plan-v4-tabs button svg {display:none;}
+  .calm-app .calm-tabs {display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));}
+  .calm-app .calm-tabs button {justify-content:center; padding:7px 4px;white-space:normal;}
+  .calm-modal {max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);overscroll-behavior:contain;}
+  .calm-modal:has(.progress-form,.activity-picker,.progress-history) {
+    inset:auto 0 0;margin:0 auto;width:100%;max-width:520px;border-radius:20px 20px 0 0;
+    padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  }
+  .calm-modal > header {margin-bottom:10px;}
+  .calm-app input:not([type=checkbox]):not([type=range]), .calm-app select, .calm-app textarea, .auth-card input { font-size:16px;max-width:100%;min-width:0;}
+  .calm-app .activity-resume header button, .calm-app .goal-actions button, .calm-app .muse-tabs button, .auth-password-toggle {min-width:44px;min-height:44px;}
+  .calm-app .goal-row-heading {align-items:flex-start;}
+  .auth-screen {min-height:100svh; padding: max(18px,env(safe-area-inset-top,0px)) 16px max(18px,env(safe-area-inset-bottom,0px));}
+  .calm-app .goal-row, .calm-app .settings-section, .calm-app .routine-panel {min-width:0;}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  .calm-app .calm-content .timer-v5-ring {width:155px;margin-block:0;}
+  .calm-modal:has(.activity-picker,.progress-form) { max-height:96dvh; }
+}
+.calm-app .league-details-grid { display:block; }
+.calm-app .league-v4-board {margin-block:12px;min-width:0;}
+.calm-subject-form summary {min-height:44px;align-content:center;cursor:pointer;}
+.calm-subject-form .subject-color-grid button {width:44px;height:44px;}
+.calm-subject-form .subject-color-grid {display:flex;flex-wrap:wrap;gap:6px;}
+
+/* Keep the current activity beside the controls on short, wide phone screens. */
+@media (min-width:560px) and (max-height:520px) and (orientation:landscape) {
+  .calm-app:not(.calm-app--muse) .calm-topbar { height:54px; }
+  .calm-app .calm-content:has(.calm-focus):has(> div:first-child:not([hidden])) { padding-block-start:10px; }
+  .calm-focus > .calm-page-heading { margin-block:0 8px; }
+  .calm-focus > .calm-page-heading h1 { font-size:1.3rem; }
+  .calm-app .calm-focus-grid { display:block; }
+  .calm-app .calm-timer-card {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-items:start;
+    gap:8px 16px; padding:12px;
+  }
+  .calm-app .calm-timer-card > *, .calm-timer-card .activity-resume,
+  .calm-timer-card .progress-finish, .calm-timer-card .timer-goal { grid-column:1; }
+  .calm-app .calm-timer-body { display:contents; }
+  .calm-timer-card .activity-resume, .calm-timer-card .progress-finish { margin-block:0; }
+  .calm-timer-card :is(.timer-v5,.timer-v5-complete) { grid-column:2; grid-row:1 / span 4; align-self:start; }
+  .calm-app .calm-content .timer-v5-ring { width:136px; margin-inline:auto; }
+  .calm-app .timer-v5-time { font-size:36px; letter-spacing:-1px; }
+  .calm-app .timer-v5-mode { margin-top:3px; font-size:11px; }
+  .calm-app .timer-v5-actions { flex-wrap:wrap; margin-block:0; }
+  .calm-app .timer-v5-status { margin-block:0 4px; }
+  .calm-app .calm-focus-aside { margin-block-start:16px; }
+}

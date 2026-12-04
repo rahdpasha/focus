@@ -143,8 +143,8 @@ export default function PlanPage({
     {
       id: 'plan' as const,
       label: tr(
-        'Plan & goals',
-        'پلان و ئامانجەکان',
+        'Goals',
+        'ئامانجەکان',
       ),
       icon: CalendarRange,
     },
@@ -178,10 +178,6 @@ export default function PlanPage({
         title={tr(
           'Plan',
           'پلان',
-        )}
-        description={tr(
-          'Keep your subjects, goals, and routine together. Choose only what you need right now.',
-          'بابەت، ئامانج و ڕوتینەکانت لە یەک شوێندا ڕێکبخە. تەنها ئەوە هەڵبژێرە کە ئێستا پێویستتە.',
         )}
       />
 

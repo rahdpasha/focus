@@ -4,7 +4,6 @@ import {
   Clock3,
   Plus,
   Archive,
-  X,
 } from 'lucide-react'
 import {
   useMemo,
@@ -19,9 +18,8 @@ import {
   useI18n,
 } from '../useI18n'
 import PageContainer from './PageContainer'
-import {
-  SUBJECT_COLORS,
-} from '../utils/subjectManager'
+import Modal from '../components/layout/Modal'
+import SubjectForm from '../components/layout/SubjectForm'
 
 interface SubjectsPageProps {
   subjects: Subject[]
@@ -115,22 +113,12 @@ export default function SubjectsPage({
   ] = useState(
     createRequestKey > 0,
   )
-  const [name, setName] =
-    useState('')
   const [
     pendingRemoval,
     setPendingRemoval,
   ] = useState<string | null>(
     null,
   )
-  const [color, setColor] =
-    useState<string>(
-      SUBJECT_COLORS[
-        subjects.length %
-          SUBJECT_COLORS.length
-      ],
-    )
-
   const metrics =
     useMemo<
       SubjectMetrics[]
@@ -214,31 +202,6 @@ export default function SubjectsPage({
       )
     }, [sessions, subjects])
 
-  const closeCreate = () => {
-    setShowCreate(false)
-    setName('')
-    setColor(
-      SUBJECT_COLORS[
-        subjects.length %
-          SUBJECT_COLORS.length
-      ],
-    )
-  }
-
-  const create = () => {
-    const clean =
-      name.trim()
-
-    if (!clean) return
-
-    onAddSubject(
-      clean,
-      color,
-    )
-
-    closeCreate()
-  }
-
   return (
     <PageContainer>
       <PageHeader
@@ -262,19 +225,6 @@ export default function SubjectsPage({
         }
       />
 
-      {/* Plan hides nested page headers to avoid duplicate titles, so the
-          creation action must live in the visible Subjects content too. */}
-      <div className="subjects-inline-actions">
-        <button
-          type="button"
-          className="cyber-btn"
-          onClick={() => setShowCreate(true)}
-        >
-          <Plus size={15} />
-          {t('addSubject')}
-        </button>
-      </div>
-
       {subjects.length === 0 ? (
         <section className="glass-panel subjects-empty">
           <div className="subjects-empty-icon">
@@ -286,17 +236,6 @@ export default function SubjectsPage({
           <p>
             {tr('Add the subjects you actually study. FOCUS will use them across sessions, plans, progress and guidance.', 'ئەو بابەتانە زیاد بکە کە بەڕاستی دەیانخوێنیت. FOCUS لە سێشن، پلان، پێشکەوتن و ڕێنماییدا بەکاریان دەهێنێت.')}
           </p>
-          <button
-            type="button"
-            className="cyber-btn"
-            onClick={() =>
-              setShowCreate(
-                true,
-              )
-            }
-          >
-            {t('addSubject')}
-          </button>
         </section>
       ) : (
         <div className="subjects-grid">
@@ -501,126 +440,9 @@ export default function SubjectsPage({
         </div>
       )}
 
-      {showCreate && (
-        <div
-          className="subject-dialog-backdrop"
-          onMouseDown={(
-            event,
-          ) => {
-            if (
-              event.target ===
-              event.currentTarget
-            ) {
-              closeCreate()
-            }
-          }}
-        >
-          <div
-            className="subject-dialog glass-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="subjects-page-create-title"
-          >
-            <div className="subject-dialog-head">
-              <div>
-                <div className="eyebrow">
-                  {tr('Study area', 'بەشی خوێندن')}
-                </div>
-                <h2 id="subjects-page-create-title">
-                  {t(
-                    'newSubject',
-                  )}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={
-                  closeCreate
-                }
-                aria-label={tr('Close', 'داخستن')}
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            <input
-              autoFocus
-              className="subject-dialog-input"
-              value={name}
-              maxLength={80}
-              onChange={(
-                event,
-              ) =>
-                setName(
-                  event.target
-                    .value,
-                )
-              }
-              onKeyDown={(
-                event,
-              ) => {
-                if (
-                  event.key ===
-                  'Enter'
-                ) {
-                  create()
-                }
-
-                if (
-                  event.key ===
-                  'Escape'
-                ) {
-                  closeCreate()
-                }
-              }}
-              placeholder={t(
-                'subjectName',
-              )}
-            />
-
-            <div className="subject-dialog-label">
-              {t('color')}
-            </div>
-
-            <div className="subject-color-grid">
-              {SUBJECT_COLORS.map(
-                (item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={
-                      color === item
-                    }
-                    aria-label={
-                      `${tr('Choose', 'هەڵبژێرە')} ${item}`
-                    }
-                    onClick={() =>
-                      setColor(item)
-                    }
-                    style={{
-                      background:
-                        item,
-                    }}
-                  />
-                ),
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="cyber-btn"
-              disabled={!name.trim()}
-              onClick={create}
-            >
-              <Plus size={15} />
-              {t(
-                'createSubject',
-              )}
-            </button>
-          </div>
-        </div>
-      )}
+      {showCreate && <Modal title={t('addSubject')} onClose={() => setShowCreate(false)}>
+        <SubjectForm subjects={subjects} onSave={(name, color) => {onAddSubject(name, color);setShowCreate(false)}}/>
+      </Modal>}
     </PageContainer>
   )
 }

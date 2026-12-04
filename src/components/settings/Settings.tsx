@@ -311,6 +311,7 @@ export default function Settings({
         ].map(([id, label]) => (
           <button
             key={id}
+            aria-current={settingsSection === id ? 'page' : undefined}
             type="button"
             className={
               settingsSection === id
@@ -342,9 +343,7 @@ export default function Settings({
             <h2>
               {t('appearance')}
             </h2>
-            <p>
-              {tr('Choose the calming Original Green, a beautiful Midnight, or another look that helps you focus.', 'سەوزی ئارامبەخش، نیوەشەوی جوان یان ڕووکارێکی تر هەڵبژێرە کە یارمەتیت دەدات سەرنج بدەیت.')}
-            </p>
+
           </div>
         </div>
 
@@ -408,6 +407,7 @@ export default function Settings({
             {editingTheme && <ThemeEditor saved={settings.customThemePack} onCancel={() => setEditingTheme(false)} onSave={pack => { onSettingChange('customThemePack', pack); onSettingChange('theme', 'custom'); setEditingTheme(false) }} />}
             <div className="appearance-motion"><span>{tr('Background motion', 'جووڵەی پاشبنەما')}</span><div role="group" aria-label={tr('Background motion', 'جووڵەی پاشبنەما')}>{(['off', 'subtle', 'normal'] as const).map((value, i) => <button type="button" key={value} aria-pressed={motion === value} onClick={() => setMotion(value)}>{tr(['Off', 'Subtle', 'Normal'][i], ['کوژاوە', 'هێواش', 'ئاسایی'][i])}</button>)}</div></div>
             <small className="appearance-motion-hint">{tr('Subtle is recommended. Saved on this device; reduced motion is always respected.', 'جووڵەی هێواش پێشنیار دەکرێت. لە ئامێرەکەت پاشەکەوت دەبێت؛ کەمکردنەوەی جووڵە ڕەچاو دەکرێت.')}</small>
+            <details className="theme-transfer"><summary>{tr('Import or export a theme','هێنان یان هەناردەکردنی ڕووکار')}</summary>
             <div className="settings-theme-actions">
               <button
                 type="button"
@@ -431,6 +431,7 @@ export default function Settings({
               </button>
             </div>
 
+            </details>
             {themePackError && (
               <small className="settings-theme-error">
                 {themePackError}
