@@ -196,7 +196,6 @@ export default function PlanPage({
           return (
             <button
               key={tab.id}
-              aria-current={active ? 'page' : undefined}
               type="button"
               className={
                 active

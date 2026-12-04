@@ -88,7 +88,6 @@ export default function ActivityProgress({
       <small>{tr('Last saved', 'دوا پاشەکەوتکردن')} · <time dateTime={latest.createdAt} title={dateFormat.format(new Date(latest.createdAt))}>{relativeDate(latest.createdAt)}</time></small>
       <p className="resume-preview">{latest.nextStep && <strong>{tr('Next','دواتر')} · </strong>}<bdi>{latest.nextStep || latest.stoppedAt ||
         Object.entries(latest.counts ?? {}).map(([unit, count]) => tr(`${count} ${unitLabels[unit as CountUnit][0].toLowerCase()}`, `${count} ${unitLabels[unit as CountUnit][1]}`)).join(' · ')}</bdi></p>
-      {latest.nextStep && <span className="sr-only">{tr('Continue next time','جاری داهاتوو لێرەوە دەست پێ بکە')}</span>}
       <button type="button" className="progress-link" onClick={() => setView({ kind: 'history' })}><History size={14}/>{historyTitle}</button>
     </section>}
     {children}

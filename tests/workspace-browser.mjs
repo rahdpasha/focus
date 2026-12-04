@@ -25,7 +25,7 @@ for (const [engine, name, width, height] of scenarios) {
     await page.getByLabel('Routine name').fill('Networks lab')
     await page.getByLabel('Routine target minutes').fill('35')
     await button(page,'Add routine').click()
-    await page.locator('.routine-config-title').getByText('Networks lab').waitFor()
+    await page.locator('.routine-config-title').filter({hasText:'Networks lab'}).waitFor()
     await fit()
     await page.locator('.routine-schedule summary').first().click()
     await page.locator('.routine-schedule[open] select').first().waitFor()
