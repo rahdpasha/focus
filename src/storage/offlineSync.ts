@@ -261,7 +261,7 @@ export function clearOfflineMutationState(
   }
 }
 
-function mergeById<T extends { id: string }>(
+export function mergeById<T extends { id: string }>(
   cloudItems: T[],
   localItems: T[],
   changedIds: string[],
@@ -302,6 +302,16 @@ function mergeById<T extends { id: string }>(
   return Array.from(
     merged.values(),
   )
+}
+
+// Edits made while an upload is in flight must survive its acknowledgement.
+export function pendingAfterUpload<T extends { id: string }>(
+  pending: string[], uploaded: string[], sent: T[], current: T[],
+): string[] {
+  const acknowledged = new Set(uploaded)
+  const sending = new Map(sent.map(item => [item.id, item]))
+  const latest = new Map(current.map(item => [item.id, item]))
+  return pending.filter(id => !acknowledged.has(id) || sending.get(id) !== latest.get(id))
 }
 
 export function mergeOfflineMutations(

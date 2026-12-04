@@ -90,7 +90,7 @@ export function getAgentActiveGoals(
   return context.advancedGoals
     .filter(
       (goal) =>
-        goal.status === 'active',
+        goal.status === 'active' && goal.targetMinutes !== null,
     )
     .map((goal) => {
       const progress =

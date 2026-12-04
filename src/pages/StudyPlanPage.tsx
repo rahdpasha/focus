@@ -1,7 +1,5 @@
 import { Plus } from 'lucide-react'
 import {
-  useMemo,
-  useState,
   type CSSProperties,
 } from 'react'
 import type {
@@ -12,9 +10,10 @@ import type {
   AdvancedGoal,
   RoutineItem,
 } from '../storage/types'
-import {
-  getAdvancedGoalProgress,
-} from '../utils/advancedGoals'
+import GoalsPanel from '../components/goals/GoalsPanel'
+import type { AddGoal } from '../utils/goalTracking'
+import type { ProgressEntry } from '../utils/activityProgress'
+import type { RoutineSessionContext } from '../storage/types'
 import { useI18n } from '../useI18n'
 import { localizeUiText } from '../utils/localizeUiText'
 import { getStudyPlan } from '../utils/studyPlan'
@@ -26,17 +25,12 @@ interface StudyPlanPageProps {
   subjects: Subject[]
   weeklyGoal: number
   dailyGoal: number
+  progressEntries: ProgressEntry[]
   advancedGoals: AdvancedGoal[]
   routineItems: RoutineItem[]
   onDailyGoalChange: (value: number) => void
   onWeeklyGoalChange: (value: number) => void
-  onAddAdvancedGoal: (
-    title: string,
-    targetMinutes: number,
-    deadline: string,
-    priority: AdvancedGoal['priority'],
-    subjectId?: string,
-  ) => void
+  onAddAdvancedGoal: AddGoal
   onUpdateAdvancedGoal: (
     id: string,
     patch: Partial<Omit<AdvancedGoal, 'id' | 'createdAt'>>,
@@ -45,6 +39,7 @@ interface StudyPlanPageProps {
   onStartSession: (
     subjectId?: string,
     minutes?: number,
+    context?: RoutineSessionContext,
   ) => void
   onAddSubjectRequest?: () => void
 }
@@ -54,7 +49,7 @@ export default function StudyPlanPage({
   subjects,
   weeklyGoal,
   dailyGoal,
-  advancedGoals,
+  advancedGoals, progressEntries,
   routineItems,
   onDailyGoalChange,
   onWeeklyGoalChange,
@@ -65,75 +60,6 @@ export default function StudyPlanPage({
   onAddSubjectRequest,
 }: StudyPlanPageProps) {
   const { language, t, tr } = useI18n()
-  const [goalTitle, setGoalTitle] = useState('')
-  const [goalTarget, setGoalTarget] = useState(300)
-  const [goalDeadline, setGoalDeadline] = useState('')
-  const [goalSubjectId, setGoalSubjectId] = useState('')
-  const [goalPriority, setGoalPriority] =
-    useState<AdvancedGoal['priority']>('medium')
-  const [
-    showGoalAdvanced,
-    setShowGoalAdvanced,
-  ] = useState(false)
-  const [pendingGoalDelete, setPendingGoalDelete] =
-    useState<string | null>(null)
-
-  const advancedGoalCards = useMemo(
-    () =>
-      advancedGoals
-        .map((goal) => ({
-          goal,
-          progress: getAdvancedGoalProgress(goal, sessions),
-        }))
-        .sort((a, b) => {
-          if (a.progress.completed !== b.progress.completed) {
-            return a.progress.completed ? 1 : -1
-          }
-
-          if (a.progress.overdue !== b.progress.overdue) {
-            return a.progress.overdue ? -1 : 1
-          }
-
-          const priorityWeight = {
-            high: 3,
-            medium: 2,
-            low: 1,
-          }
-
-          const priorityDifference =
-            priorityWeight[b.goal.priority] -
-            priorityWeight[a.goal.priority]
-
-          if (priorityDifference !== 0) {
-            return priorityDifference
-          }
-
-          return (
-            new Date(a.goal.deadline).getTime() -
-            new Date(b.goal.deadline).getTime()
-          )
-        }),
-    [advancedGoals, sessions],
-  )
-
-  const createAdvancedGoal = () => {
-    if (!goalTitle.trim() || !goalDeadline) return
-
-    onAddAdvancedGoal(
-      goalTitle,
-      goalTarget,
-      goalDeadline,
-      goalPriority,
-      goalSubjectId || undefined,
-    )
-
-    setGoalTitle('')
-    setGoalTarget(300)
-    setGoalDeadline('')
-    setGoalSubjectId('')
-    setGoalPriority('medium')
-  }
-
   const plan =
     getStudyPlan({
       sessions,
@@ -184,6 +110,8 @@ export default function StudyPlanPage({
       />
 
       <div className="study-plan-v5">
+        <GoalsPanel goals={advancedGoals} sessions={sessions} entries={progressEntries} subjects={subjects} routines={routineItems}
+          onAdd={onAddAdvancedGoal} onUpdate={onUpdateAdvancedGoal} onDelete={onDeleteAdvancedGoal} onStart={onStartSession}/>
         <section className="study-plan-overview">
           <article className="glass-panel study-plan-progress-card">
             <div className="study-plan-progress-head">
@@ -370,6 +298,7 @@ export default function StudyPlanPage({
                           onStartSession(
                             item.subjectId,
                             item.minutes,
+                            item.routineContext,
                           )
                         }
                       >
@@ -478,365 +407,6 @@ export default function StudyPlanPage({
                   </div>
                 </article>
               ),
-            )}
-          </div>
-        </section>
-
-        <section className="glass-panel advanced-goals-panel">
-          <div className="advanced-goals-header">
-            <div>
-              <div className="eyebrow">
-                {tr('Longer horizon', 'ئامانجی درێژخایەن')}
-              </div>
-              <h2>
-                {tr('Deadline goals', 'ئامانجە کاتدارەکان')}
-              </h2>
-              <p>
-                {tr('Give important work a clear target without turning FOCUS into a crowded task manager.', 'بۆ کارە گرنگەکان ئامانجێکی ڕوون دابنێ بەبێ ئەوەی FOCUS ببێتە بەڕێوەبەری ئەرکی قەرەباڵغ.')}
-              </p>
-            </div>
-
-            <span className="mono">
-              {
-                advancedGoals.filter(
-                  (goal) =>
-                    goal.status ===
-                    'active',
-                ).length
-              } {tr('active', 'چالاک')} ·{' '}
-              {
-                advancedGoalCards.filter(
-                  ({ progress }) =>
-                    progress.overdue,
-                ).length
-              } {tr('overdue', 'کاتی تێپەڕیوە')}
-            </span>
-          </div>
-
-          <div className="advanced-goal-create goal-create-v4">
-            <input
-              aria-label={tr('Goal title', 'ناوی ئامانج')}
-              value={goalTitle}
-              maxLength={80}
-              onChange={(event) =>
-                setGoalTitle(
-                  event.target.value,
-                )
-              }
-              placeholder={tr('Goal name', 'ناوی ئامانج')}
-            />
-
-            <input
-              type="number"
-              min={30}
-              max={10000}
-              step={30}
-              value={goalTarget}
-              onChange={(event) =>
-                setGoalTarget(
-                  Number(
-                    event.target.value,
-                  ),
-                )
-              }
-              aria-label={tr('Target minutes', 'خولەکەکانی ئامانج')}
-              placeholder={tr('Target minutes', 'خولەکی ئامانج')}
-            />
-
-            <input
-              type="datetime-local"
-              value={goalDeadline}
-              onChange={(event) =>
-                setGoalDeadline(
-                  event.target.value,
-                )
-              }
-              aria-label={tr('Goal deadline', 'کۆتا مۆڵەتی ئامانج')}
-            />
-
-            <button
-              type="button"
-              className="v4-advanced-toggle"
-              aria-expanded={showGoalAdvanced}
-              onClick={() =>
-                setShowGoalAdvanced(
-                  (value) => !value,
-                )
-              }
-            >
-              {showGoalAdvanced
-                ? tr('Hide advanced options', 'هەڵبژاردە پێشکەوتووەکان بشارەوە')
-                : tr('Advanced options', 'هەڵبژاردە پێشکەوتووەکان')}
-            </button>
-
-            {showGoalAdvanced && (
-              <div className="v4-advanced-panel goal-advanced-panel">
-                <label>
-                  <span>
-                    {tr('Subject', 'بابەت')}
-                  </span>
-                  <div className="v4-subject-field">
-                    <select
-                      aria-label={tr('Goal subject', 'بابەتی ئامانج')}
-                      value={goalSubjectId}
-                      onChange={(event) =>
-                        setGoalSubjectId(
-                          event.target.value,
-                        )
-                      }
-                    >
-                      <option value="">
-                        {tr('All focus sessions', 'هەموو سێشنەکانی سەرنج')}
-                      </option>
-                      {subjects.map(
-                        (subject) => (
-                          <option
-                            key={subject.id}
-                            value={subject.id}
-                          >
-                            {subject.name}
-                          </option>
-                        ),
-                      )}
-                    </select>
-
-                    {onAddSubjectRequest && (
-                      <button
-                        type="button"
-                        className="v4-add-subject"
-                        onClick={onAddSubjectRequest}
-                      >
-                        <Plus size={14} />
-                        {tr('Add subject', 'زیادکردنی بابەت')}
-                      </button>
-                    )}
-                  </div>
-                </label>
-
-                <label>
-                  <span>
-                    {tr('Priority', 'گرنگی')}
-                  </span>
-                  <select
-                    aria-label={tr('Goal priority', 'گرنگی ئامانج')}
-                    value={goalPriority}
-                    onChange={(event) =>
-                      setGoalPriority(
-                        event.target
-                          .value as AdvancedGoal['priority'],
-                      )
-                    }
-                  >
-                    <option value="low">
-                      {tr('Low', 'کەم')}
-                    </option>
-                    <option value="medium">
-                      {tr('Medium', 'ناوەند')}
-                    </option>
-                    <option value="high">
-                      {tr('High', 'زۆر')}
-                    </option>
-                  </select>
-                </label>
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="cyber-btn"
-              disabled={
-                !goalTitle.trim() ||
-                !goalDeadline
-              }
-              onClick={
-                createAdvancedGoal
-              }
-            >
-              {tr('Add goal', 'زیادکردنی ئامانج')}
-            </button>
-          </div>
-
-          <div className="advanced-goal-list">
-            {advancedGoalCards.length ===
-            0 ? (
-              <div className="advanced-goal-empty">
-                {tr('No deadline goals yet. Add one only when a real deadline deserves its own target.', 'هێشتا ئامانجی کاتدار نییە. تەنها کاتێک زیاد بکە کە بەڕاستی پێویستی بە کاتی دیاریکراو هەیە.')}
-              </div>
-            ) : (
-              advancedGoalCards.map(
-                ({ goal, progress }) => {
-                  const linkedSubject =
-                    goal.subjectId
-                      ? subjects.find(
-                          (subject) =>
-                            subject.id ===
-                            goal.subjectId,
-                        )
-                      : undefined
-
-                  return (
-                    <article
-                      key={goal.id}
-                      className={
-                        progress.overdue
-                          ? 'advanced-goal-card overdue'
-                          : progress.completed
-                            ? 'advanced-goal-card complete'
-                            : 'advanced-goal-card'
-                      }
-                    >
-                      <div className="advanced-goal-topline">
-                        <div>
-                          <span
-                            className={`advanced-goal-priority ${goal.priority}`}
-                          >
-                            {goal.priority === 'high' ? tr('High', 'زۆر') : goal.priority === 'medium' ? tr('Medium', 'ناوەند') : tr('Low', 'کەم')}
-                          </span>
-
-                          <h3>
-                            {goal.title}
-                          </h3>
-
-                          <span className="advanced-goal-scope">
-                            {linkedSubject
-                              ? linkedSubject.name
-                              : tr('All focus sessions', 'هەموو سێشنەکانی سەرنج')}
-                          </span>
-                        </div>
-
-                        <div className="advanced-goal-actions">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onUpdateAdvancedGoal(
-                                goal.id,
-                                {
-                                  status:
-                                    goal.status ===
-                                    'completed'
-                                      ? 'active'
-                                      : 'completed',
-                                },
-                              )
-                            }
-                          >
-                            {goal.status ===
-                            'completed'
-                              ? tr('Reopen', 'کردنەوە')
-                               : tr('Complete', 'تەواو')}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (
-                                pendingGoalDelete ===
-                                goal.id
-                              ) {
-                                onDeleteAdvancedGoal(
-                                  goal.id,
-                                )
-                                setPendingGoalDelete(
-                                  null,
-                                )
-                                return
-                              }
-
-                              setPendingGoalDelete(
-                                goal.id,
-                              )
-                            }}
-                            onBlur={() => {
-                              if (
-                                pendingGoalDelete ===
-                                goal.id
-                              ) {
-                                setPendingGoalDelete(
-                                  null,
-                                )
-                              }
-                            }}
-                            aria-label={
-                              pendingGoalDelete ===
-                              goal.id
-                                ? `${tr('Confirm deletion of', 'پشتڕاستکردنەوەی سڕینەوەی')} ${goal.title}`
-                                : `${tr('Delete', 'سڕینەوەی')} ${goal.title}`
-                            }
-                          >
-                            {pendingGoalDelete ===
-                            goal.id
-                              ? tr('Confirm delete', 'پشتڕاستکردنەوەی سڕینەوە')
-                               : tr('Delete', 'سڕینەوە')}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="advanced-goal-progress-row">
-                        <span className="mono">
-                          {progress.minutes}
-                          {language === 'ku'
-                            ? ' خولەک'
-                            : 'm'}{' / '}
-                          {progress.targetMinutes}
-                          {language === 'ku'
-                            ? ' خولەک'
-                            : 'm'}
-                        </span>
-                        <span>
-                          {progress.completed
-                            ? tr('Completed', 'تەواوکراو')
-                             : progress.overdue
-                              ? tr('Overdue', 'کاتی تێپەڕیوە')
-                              : tr(`${progress.remainingMinutes}m remaining`, `${progress.remainingMinutes} خولەک ماوە`)}
-                        </span>
-                      </div>
-
-                      <div className="advanced-goal-track">
-                        <div
-                          className="advanced-goal-fill"
-                          style={{
-                            width: `${progress.percent}%`,
-                          }}
-                        />
-                      </div>
-
-                      <div className="advanced-goal-footer">
-                        <span>
-                          {progress.percent}%
-                        </span>
-                        <span>
-                          {tr('Due', 'کۆتا مۆڵەت')}{' '}
-                          {new Date(
-                            goal.deadline,
-                          ).toLocaleString()}
-                        </span>
-
-                        {linkedSubject &&
-                          !progress.completed && (
-                          <button
-                            type="button"
-                            className="advanced-goal-start"
-                            onClick={() =>
-                              onStartSession(
-                                linkedSubject.id,
-                                Math.min(
-                                  60,
-                                  Math.max(
-                                    25,
-                                    progress.remainingMinutes,
-                                  ),
-                                ),
-                              )
-                            }
-                          >
-                            {tr('Start focus', 'دەستپێکردنی سەرنج')}
-                          </button>
-                        )}
-                      </div>
-                    </article>
-                  )
-                },
-              )
             )}
           </div>
         </section>

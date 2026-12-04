@@ -1,3 +1,4 @@
+import { readCounts, type Counts } from './goalMeasures.ts'
 export interface ActivityScope {
   subjectId: string
   routineItemId?: string
@@ -12,6 +13,7 @@ export interface ProgressFields {
 export interface ProgressEntry extends ActivityScope, ProgressFields {
   id: string
   createdAt: string
+  counts?: Counts
   sessionId?: string
 }
 
@@ -34,11 +36,12 @@ export function readProgressEntries(raw: unknown): ProgressEntry[] {
       typeof field === 'string' ? field.trim().slice(0, limit) : ''
     const stoppedAt = clean(value.stoppedAt, 300)
     const nextStep = clean(value.nextStep, 300)
-    if ((!stoppedAt && !nextStep) || typeof id !== 'string' || !id ||
+    const counts = readCounts(value.counts)
+    if ((!stoppedAt && !nextStep && !counts) || typeof id !== 'string' || !id ||
       typeof subjectId !== 'string' || !subjectId ||
       (routineItemId != null && (typeof routineItemId !== 'string' || !routineItemId)) ||
       typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) continue
-    entries.set(id, { id, subjectId, routineItemId: routineItemId ?? undefined,
+    entries.set(id, { id, subjectId, counts, routineItemId: routineItemId ?? undefined,
       sessionId: typeof sessionId === 'string' ? sessionId : undefined,
       createdAt: new Date(createdAt).toISOString(), stoppedAt, nextStep, note: clean(value.note, 1000) })
   }

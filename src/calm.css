@@ -599,3 +599,33 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   min-width: 0; max-width: 100%; padding: 6px 8px; font: inherit;
   color: var(--text-primary); border: 1px solid var(--card-border); border-radius: 7px; background: var(--card-bg);
 }
+
+.goal-manager, .timer-goal {
+  padding: clamp(14px, 3vw, 24px); border-radius: 16px; background: var(--card-bg);
+  color: var(--text-primary); border: 1px solid var(--card-border); text-align: start;
+}
+.timer-goal { padding: 12px 16px; margin-block: 10px; border-inline-start: 3px solid var(--primary); }
+.goal-row-heading, .goal-filters, .goal-numbers, .goal-actions, .goal-quick {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.goal-row-heading { justify-content: space-between; }
+.goal-row-heading h2, .goal-row h3 { margin: 0; overflow-wrap: anywhere; }
+.goal-row h3 { font-size: 1rem; }
+.goal-row, .goal-archive { border-block-start: 1px solid var(--card-border); padding-block: 13px; }
+.goal-details { display: grid; gap: 5px; margin-block: 6px; overflow-wrap: anywhere; }
+.goal-row small, .goal-details small, .goal-overview > small { color: var(--text-secondary); }
+.goal-details .goal-past-due { font-weight: 700; }
+.goal-details p, .goal-details span { margin: 0; font-size: .87rem; }
+.goal-quantity { display: grid; gap: 4px; }
+.goal-quantity progress { width: 100%; height: 5px; accent-color: var(--primary); }
+.goal-editor, .goal-filters { margin-block: 16px; }
+.goal-editor select, .goal-filters input, .goal-filters select {
+  max-width: 100%; min-width: 0; padding: 9px; font: inherit; color: var(--text-primary);
+  border: 1px solid var(--card-border); border-radius: 8px; background: var(--void-surface);
+}
+.goal-filters input, .goal-numbers label { flex: 1 1 10rem; min-width: 0; }
+.goal-actions button:not(.cyber-btn), .goal-quick button {
+  padding: 7px 10px; min-height: 36px; border: 1px solid var(--card-border); border-radius: 8px;
+  background: var(--void-surface); color: var(--text-primary); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.goal-archive summary { cursor: pointer; }

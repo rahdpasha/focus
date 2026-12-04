@@ -79,7 +79,7 @@ function AuthenticatedApp({
     navigator.serviceWorker?.addEventListener('message', receive)
     return () => { window.removeEventListener('hashchange', openMuse); navigator.serviceWorker?.removeEventListener('message', receive) }
   }, [])
-  const [planEntry, setPlanEntry] = useState<'subjects' | 'advisor'>('subjects')
+  const [planEntry, setPlanEntry] = useState<'subjects' | 'advisor' | 'plan'>('subjects')
   const [recommendedMinutes, setRecommendedMinutes] =
     useState<number | undefined>()
   const [
@@ -223,6 +223,8 @@ function AuthenticatedApp({
           dailyGoal={data.dailyGoal}
           routineItems={data.routineItems}
           onStartRoutine={startRecommendedSession}
+          advancedGoals={data.advancedGoals}
+          onGoals={() => { setPlanEntry('plan'); setPage('plan') }}
           onManage={openPlan}
           onAdvisor={openAdvisor}
           shortBreak={data.settings.shortBreak}
@@ -257,6 +259,7 @@ function AuthenticatedApp({
       {page === 'plan' && (<Modal title={tr('Subjects & study plan', 'بابەتەکان و پلانی خوێندن')} onClose={() => setPage('focus')}><Suspense fallback={<p>{tr('Loading…','بارکردن…')}</p>}>
         {timerActive ? <p>{tr('Finish or reset your session before editing your study plan.', 'پێش گۆڕینی پلانی خوێندن، سێشنەکەت تەواو بکە یان ڕێکی بخەرەوە.')}</p> : <PlanPage
           initialSection={planEntry}
+          progressEntries={data.progressEntries}
           subjects={data.subjects}
           activeSubjectId={data.activeSubjectId}
           sessions={data.sessions}

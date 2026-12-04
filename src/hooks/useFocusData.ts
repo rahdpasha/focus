@@ -1,3 +1,5 @@
+import { readGoals, type AddGoal } from '../utils/goalTracking.ts'
+import { createClientId } from '../utils/clientId'
 import { readTimerSnapshot } from "../utils/timerPersistence"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { readProgressEntries, type ProgressEntry } from "../utils/activityProgress"
@@ -21,6 +23,8 @@ import {
   hasOfflineMutations,
   loadOfflineMutationState,
   mergeOfflineMutations,
+  mergeById,
+  pendingAfterUpload,
   removeOfflineMutationId,
   saveOfflineMutationState,
   type OfflineMutationState,
@@ -241,13 +245,13 @@ export function useFocusData(
     workspacePreferencesVersion,
   ])
 
-  const mergePendingProgress = useCallback((remote: ProgressEntry[]) => {
-    const entries = new Map(remote.map(entry => [entry.id, entry]))
-    const pending = new Set(offlineMutations.current.progressIds)
-    for (const entry of latestLocalSnapshot.current.progressEntries) {
-      if (pending.has(entry.id)) entries.set(entry.id, entry)
-    }
-    return [...entries.values()]
+  const applyGoalAndProgressSnapshot = useCallback((remote: FocusDataSnapshot) => {
+    const local = latestLocalSnapshot.current
+    const changes = offlineMutations.current
+    const deleted = new Set(changes.deletedAdvancedGoalIds)
+    setAdvancedGoals(mergeById(remote.advancedGoals, local.advancedGoals, changes.advancedGoalIds)
+      .filter(goal => !deleted.has(goal.id)))
+    setProgressEntries(mergeById(remote.progressEntries, local.progressEntries, changes.progressIds))
   }, [])
 
   const recordPendingMutation =
@@ -734,14 +738,16 @@ export function useFocusData(
             )
           }
 
-          // A checkpoint may be added or edited while an offline batch is uploading.
-          const uploadedProgress = new Set(offlineChanges.progressIds)
-          const sent = new Map(localSnapshot.progressEntries.map(entry => [entry.id, entry]))
-          const current = new Map(latestLocalSnapshot.current.progressEntries.map(entry => [entry.id, entry]))
-          const pendingProgress = offlineMutations.current.progressIds.filter(id =>
-            !uploadedProgress.has(id) || sent.get(id) !== current.get(id))
-          offlineMutations.current = { ...createOfflineMutationState(), progressIds: pendingProgress }
-          offlineRecoveryRequested.current = pendingProgress.length > 0
+          const changes = offlineMutations.current
+          const latest = latestLocalSnapshot.current
+          const remaining = createOfflineMutationState()
+          remaining.progressIds = pendingAfterUpload(changes.progressIds, offlineChanges.progressIds,
+            localSnapshot.progressEntries, latest.progressEntries)
+          remaining.advancedGoalIds = pendingAfterUpload(changes.advancedGoalIds, offlineChanges.advancedGoalIds,
+            localSnapshot.advancedGoals, latest.advancedGoals)
+          remaining.deletedAdvancedGoalIds = changes.deletedAdvancedGoalIds.filter(id => !offlineChanges.deletedAdvancedGoalIds.includes(id))
+          offlineMutations.current = remaining
+          offlineRecoveryRequested.current = hasOfflineMutations(remaining)
           saveOfflineMutationState(authSession.user.id, offlineMutations.current)
           cloudSaveFailed.current =
             false
@@ -790,7 +796,7 @@ export function useFocusData(
         })
         
 
-        setProgressEntries(mergePendingProgress(cloudSnapshot.progressEntries))
+        applyGoalAndProgressSnapshot(cloudSnapshot)
         setSessions(cloudSnapshot.sessions)
         setDailyGoal(cloudSnapshot.dailyGoal)
         setWeeklyGoalState(
@@ -799,7 +805,6 @@ export function useFocusData(
         setWeeklyGoalsHistory(
           cloudSnapshot.weeklyGoalsHistory,
         )
-        setAdvancedGoals(cloudSnapshot.advancedGoals)
         setRoutineItems(cloudSnapshot.routineItems)
         const cloudNeedsPreferenceUpgrade =
           cloudSnapshot.workspacePreferencesVersion < 1
@@ -869,7 +874,7 @@ export function useFocusData(
     })()
   }, [
     initial,
-    mergePendingProgress,
+    applyGoalAndProgressSnapshot,
     authSession,
     networkRevision,
     cloudReady,
@@ -1561,37 +1566,15 @@ export function useFocusData(
     removeLocal()
   }
 
-  const addAdvancedGoal = (
-    title: string,
-    targetMinutes: number,
-    deadline: string,
-    priority: AdvancedGoal["priority"],
-    subjectId?: string,
-  ) => {
-    const cleanTitle = title.trim()
-    const safeTarget = Math.max(1, Math.round(targetMinutes))
-    const deadlineDate = new Date(deadline)
-
-    if (
-      !cleanTitle ||
-      !Number.isFinite(safeTarget) ||
-      Number.isNaN(deadlineDate.getTime())
-    ) {
-      return
-    }
-
-    const goal: AdvancedGoal = {
-      id: `goal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      title: cleanTitle,
-      subjectId: subjectId || undefined,
-      targetMinutes: safeTarget,
-      deadline: deadlineDate.toISOString(),
-      priority,
-      status: "active",
-      createdAt: new Date().toISOString(),
-    }
-
-    setAdvancedGoals((previous) => [goal, ...previous])
+  const addAdvancedGoal: AddGoal = (title, targetMinutes, deadline, priority, subjectId, extras) => {
+    const [goal] = readGoals([{
+      id: createClientId(), title, subjectId, targetMinutes, deadline, priority,
+      ...extras, status: "active", createdAt: new Date().toISOString(),
+    }])
+    if (!goal) return
+    const next = [goal, ...latestLocalSnapshot.current.advancedGoals]
+    latestLocalSnapshot.current = { ...latestLocalSnapshot.current, advancedGoals: next }
+    setAdvancedGoals(next)
     recordPendingMutation(
       (mutations) => {
         addOfflineMutationId(
@@ -1606,13 +1589,17 @@ export function useFocusData(
     id: string,
     patch: Partial<Omit<AdvancedGoal, "id" | "createdAt">>,
   ) => {
-    setAdvancedGoals((previous) =>
-      previous.map((goal) =>
-        goal.id === id
-          ? { ...goal, ...patch }
-          : goal,
-      ),
-    )
+    const changedAt = new Date().toISOString()
+    const next = latestLocalSnapshot.current.advancedGoals.map(goal => {
+      if (goal.id !== id) return goal
+      const updated = { ...goal, ...patch }
+      if (patch.status && patch.status !== goal.status) {
+        updated.completedAt = patch.status === "completed" ? changedAt : undefined
+      }
+      return updated
+    })
+    latestLocalSnapshot.current = { ...latestLocalSnapshot.current, advancedGoals: next }
+    setAdvancedGoals(next)
     recordPendingMutation(
       (mutations) => {
         addOfflineMutationId(
@@ -1685,7 +1672,7 @@ export function useFocusData(
 
   const exportData = () => {
     const backup = {
-      version: 8,
+      version: 9,
       exportedAt: new Date().toISOString(),
       sessions,
       subjects,
@@ -1987,101 +1974,7 @@ export function useFocusData(
         setSessions(importedSessions)
         setSubjects(importedSubjects)
 
-        if (Array.isArray(data.advancedGoals)) {
-          const seenGoalIds = new Set<string>()
-          const importedAdvancedGoals =
-            data.advancedGoals.flatMap(
-              (goal): AdvancedGoal[] => {
-                if (
-                  !goal ||
-                  typeof goal !== "object" ||
-                  Array.isArray(goal)
-                ) {
-                  return []
-                }
-
-                const value =
-                  goal as Record<string, unknown>
-                const id =
-                  typeof value.id === "string"
-                    ? value.id.trim()
-                    : ""
-                const title =
-                  typeof value.title === "string"
-                    ? value.title.trim()
-                    : ""
-                const targetMinutes =
-                  typeof value.targetMinutes === "number" &&
-                  Number.isFinite(
-                    value.targetMinutes,
-                  )
-                    ? Math.max(
-                        1,
-                        Math.round(
-                          value.targetMinutes,
-                        ),
-                      )
-                    : 0
-                const deadline =
-                  typeof value.deadline === "string"
-                    ? new Date(value.deadline)
-                    : new Date(Number.NaN)
-                const createdAt =
-                  typeof value.createdAt === "string"
-                    ? new Date(value.createdAt)
-                    : new Date(Number.NaN)
-
-                if (
-                  !id ||
-                  !title ||
-                  targetMinutes <= 0 ||
-                  seenGoalIds.has(id) ||
-                  Number.isNaN(
-                    deadline.getTime(),
-                  ) ||
-                  Number.isNaN(
-                    createdAt.getTime(),
-                  ) ||
-                  (value.priority !== "low" &&
-                    value.priority !== "medium" &&
-                    value.priority !== "high") ||
-                  (value.status !== "active" &&
-                    value.status !== "completed")
-                ) {
-                  return []
-                }
-
-                seenGoalIds.add(id)
-
-                const subjectId =
-                  typeof value.subjectId === "string" &&
-                  importedSubjectIds.has(
-                    value.subjectId,
-                  )
-                    ? value.subjectId
-                    : undefined
-
-                return [{
-                  id,
-                  title,
-                  subjectId,
-                  targetMinutes,
-                  deadline:
-                    deadline.toISOString(),
-                  priority: value.priority,
-                  status: value.status,
-                  createdAt:
-                    createdAt.toISOString(),
-                }]
-              },
-            )
-
-          setAdvancedGoals(
-            importedAdvancedGoals,
-          )
-        } else {
-          setAdvancedGoals([])
-        }
+        setAdvancedGoals(readGoals(data.advancedGoals))
 
         if (Array.isArray(data.routineItems)) {
           const seenRoutineIds =
@@ -2353,7 +2246,7 @@ export function useFocusData(
             })
             
 
-            setProgressEntries(mergePendingProgress(cloudSnapshot.progressEntries))
+            applyGoalAndProgressSnapshot(cloudSnapshot)
             setSessions(cloudSnapshot.sessions)
             setDailyGoal(cloudSnapshot.dailyGoal)
             setWeeklyGoalState(
@@ -2362,7 +2255,6 @@ export function useFocusData(
             setWeeklyGoalsHistory(
               cloudSnapshot.weeklyGoalsHistory,
             )
-            setAdvancedGoals(cloudSnapshot.advancedGoals)
             setRoutineItems(cloudSnapshot.routineItems)
             setSettings(cloudSnapshot.settings)
             setWorkspacePreferencesVersion(
@@ -2505,7 +2397,7 @@ export function useFocusData(
 
       if (supabase) void supabase.removeChannel(channel)
     }
-  }, [userId, cloudReady, mergePendingProgress])
+  }, [userId, cloudReady, applyGoalAndProgressSnapshot])
 
   return { subjects, activeSubjectId, progressEntries, saveProgress, sessions, dailyGoal, weeklyGoal, weeklyGoalsHistory, advancedGoals, routineItems, settings, cloudStatus, setDailyGoal: setDailyGoalValue, setWeeklyGoal, setSettings, updateSettings, addSession, deleteSession, addSubject, deleteSubject, selectSubject, addRoutineItem, updateRoutineItem, deleteRoutineItem, addAdvancedGoal, updateAdvancedGoal, deleteAdvancedGoal, exportData, importData, flushCloudChanges }
 }
