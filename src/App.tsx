@@ -16,6 +16,7 @@ import FocusPage from './pages/FocusPage'
 const MusePage = lazy(() => import('./muse/MusePage'))
 const MuseAdvisor = lazy(() => import('./pages/AdvisorPage'))
 const PlanPage = lazy(() => import('./pages/PlanPage'))
+import SubjectForm from './components/layout/SubjectForm'
 import Modal from './components/layout/Modal'
 import ProgressPage from './pages/ProgressPage'
 const LeaguePage = lazy(() => import('./pages/LeaguePage'))
@@ -95,7 +96,6 @@ function AuthenticatedApp({
   })
   const [timerActive, setTimerActive] = useState(false)
   const [showSubjectCreator, setShowSubjectCreator] = useState(false)
-  const [subjectName, setSubjectName] = useState('')
   const data = useFocusData(
     t,
     undefined,
@@ -180,7 +180,7 @@ function AuthenticatedApp({
     setPage('focus')
   }
 
-  const openSubjectCreator = () => { setSubjectName(''); setShowSubjectCreator(true) }
+  const openSubjectCreator = () => setShowSubjectCreator(true)
   const openPlan = () => { setPlanEntry('routine'); setPage('plan') }
   const openAdvisor = () => { setPlanEntry('advisor'); setPage('plan') }
 
@@ -324,7 +324,7 @@ function AuthenticatedApp({
           />
         </PageContainer>
       )}
-      {showSubjectCreator && <Modal title={t('addSubject')} onClose={() => setShowSubjectCreator(false)}><form className="calm-subject-form" onSubmit={event => { event.preventDefault(); if (!subjectName.trim()) return; data.addSubject(subjectName.trim(), '#24766a'); setShowSubjectCreator(false) }}><label>{t('subjectName')}<input autoFocus value={subjectName} onChange={event => setSubjectName(event.target.value)} maxLength={80} required /></label><button className="cyber-btn" disabled={!subjectName.trim()}>{t('addSubject')}</button></form></Modal>}
+      {showSubjectCreator && <Modal title={t('addSubject')} onClose={() => setShowSubjectCreator(false)}><SubjectForm subjects={data.subjects} onSave={(name,color) => {data.addSubject(name,color);setRoutineSessionContext(undefined);setShowSubjectCreator(false)}}/></Modal>}
     </AppShell>
   )
 }

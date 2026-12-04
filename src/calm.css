@@ -736,3 +736,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{
   .calm-app .calm-content .timer-v5-ring {width:155px;margin-block:0;}
   .calm-modal:has(.activity-picker,.progress-form) { max-height:96dvh; }
 }
+.calm-app .league-details-grid { display:block; }
+.calm-app .league-v4-board {margin-block:12px;min-width:0;}
+.calm-subject-form summary {min-height:44px;align-content:center;cursor:pointer;}
+.calm-subject-form .subject-color-grid button {width:44px;height:44px;}
+.calm-subject-form .subject-color-grid {display:flex;flex-wrap:wrap;gap:6px;}

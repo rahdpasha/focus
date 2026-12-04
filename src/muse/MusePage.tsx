@@ -909,13 +909,7 @@ export default function MusePage({
                           {openTasks
                             .slice(0, 3)
                             .map((task) => renderTaskRow(task))}
-                          <button
-                            className="add-line"
-                            onClick={() => openCapture()}
-                          >
-                            <Plus size={16} />
-                            {t("Add a task", "زیادکردنی بەرپرسیارێتی")}
-                          </button>
+
                         </>
                       ) : (
                         <div className="empty-tasks">
@@ -934,16 +928,7 @@ export default function MusePage({
                               "ئەرکێک، بەڵێنێک یان شتێک زیاد بکە کە دەتەوێت تەواوی بکەیت.",
                             )}
                           </p>
-                          <button
-                            className="text-button"
-                            onClick={() => openCapture()}
-                          >
-                            <Plus size={15} />
-                            {t(
-                              "Add your first task",
-                              "یەکەم بەرپرسیارێتیت زیاد بکە",
-                            )}
-                          </button>
+
                         </div>
                       )}
                     </section>
@@ -1472,12 +1457,7 @@ export default function MusePage({
             )}
             {page === "assistant" && (
               <section className="muse-advisor">
-                <p className="memory-info">
-                  {t(
-                    "Your existing FOCUS study advisor, using the same account and study data. Personal-assistant research and tools will be added gradually.",
-                    "ڕاوێژکاری خوێندنی فۆکەس، بە هەمان هەژمار و داتای خوێندن. تایبەتمەندییە نوێکان بە قۆناغ زیاد دەکرێن.",
-                  )}
-                </p>
+
                 {advisor}
               </section>
             )}
