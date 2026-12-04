@@ -1,3 +1,4 @@
+import type { GoalMeasure } from '../utils/goalMeasures'
 import type { ProgressEntry } from '../utils/activityProgress'
 import type { Subject, StudySession } from "../types"
 import type { AppSettings } from "../app/settings"
@@ -9,8 +10,11 @@ export interface AdvancedGoal {
   id: string
   title: string
   subjectId?: string
-  targetMinutes: number
-  deadline: string
+  routineItemId?: string
+  completedAt?: string
+  measure?: GoalMeasure
+  targetMinutes: number | null
+  deadline: string | null
   priority: AdvancedGoalPriority
   status: "active" | "completed"
   createdAt: string

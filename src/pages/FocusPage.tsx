@@ -1,3 +1,7 @@
+import { useGoalClock } from '../hooks/useGoalClock'
+import { GoalDetails } from '../components/goals/GoalDetails'
+import { byDeadline, goalView } from '../utils/goalTracking'
+import type { AdvancedGoal } from '../storage/types'
 import { progressHistory, sameActivity, type ProgressEntry } from '../utils/activityProgress'
 import { createClientId } from '../utils/clientId'
 import { useCallback, useRef, useState } from 'react'
@@ -12,6 +16,8 @@ import { getRoutineItemsForDate, getRoutineMinutesForDate, toRoutineDateKey } fr
 import { getFocusSummary } from '../utils/focusSummary'
 interface FocusPageProps {
   onActivityChange: (active: boolean) => void
+  advancedGoals: AdvancedGoal[]
+  onGoals: () => void
   dailyGoal: number
   progressEntries: ProgressEntry[]
   onSaveProgress: (entry: ProgressEntry) => void
@@ -45,8 +51,9 @@ interface FocusPageProps {
 }
 
 
-export default function FocusPage({ progressEntries, onSaveProgress, userId, activeSubject, subjects = [], sessions = [], dailyGoal, routineItems, onStartRoutine, onManage, onAdvisor, shortBreak, longBreak, sessionsBeforeLongBreak, autoStartBreak, soundEnabled, soundVolume, notificationsEnabled, onActivityChange, initialFocusMinutes, routineContext, onAddSession, onSelectSubject, onAddSubjectRequest }: FocusPageProps) {
+export default function FocusPage({ advancedGoals, onGoals, progressEntries, onSaveProgress, userId, activeSubject, subjects = [], sessions = [], dailyGoal, routineItems, onStartRoutine, onManage, onAdvisor, shortBreak, longBreak, sessionsBeforeLongBreak, autoStartBreak, soundEnabled, soundVolume, notificationsEnabled, onActivityChange, initialFocusMinutes, routineContext, onAddSession, onSelectSubject, onAddSubjectRequest }: FocusPageProps) {
   const { t, tr } = useI18n()
+  const now = useGoalClock()
   const [timerBusy, setTimerBusy] = useState(false)
   const persistenceKey = `focus.activeTimer.v1:${userId ?? "local"}`
   const targetSubject = activeSubject ?? subjects[0]
@@ -61,6 +68,10 @@ export default function FocusPage({ progressEntries, onSaveProgress, userId, act
   const selectedRoutine = activities.find(item => item.id === routineContext?.itemId)
   const activity = { subjectId: sessionSubject?.id ?? '', routineItemId: selectedRoutine?.id }
   const today = toRoutineDateKey(new Date())
+  const goals = advancedGoals.map(goal => goalView(goal, sessions, progressEntries, now)).filter(v => !v.complete).sort(byDeadline)
+  const linked = goals.filter(({goal}) => goal.subjectId === activity.subjectId && goal.routineItemId === activity.routineItemId)
+  const featured = linked[0]
+  const upcoming = goals.filter(v => v !== featured).slice(0, 3)
   const recentSession = sessions.filter(session => sameActivity(session, activity) && toRoutineDateKey(session.completedAt) === today)
     .sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime())[0]
   const [sessionNotes, setSessionNotes] = useState('')
@@ -130,7 +141,9 @@ export default function FocusPage({ progressEntries, onSaveProgress, userId, act
             <Timer
               key={JSON.stringify([activity.subjectId, activity.routineItemId])}
               progress={{ activity, activityName: selectedRoutine?.title ?? sessionSubject.name,
-                history: progressHistory(progressEntries, activity), onSave: onSaveProgress }}
+                history: progressHistory(progressEntries, activity), onSave: onSaveProgress,
+                units: [...new Set(linked.flatMap(({goal}) => goal.measure ? [goal.measure.unit] : []))],
+                goalSummary: featured && <div className="timer-goal"><strong dir="auto">{featured.goal.title}</strong><GoalDetails view={featured} showNext={false}/>{!upcoming.length && <button className="progress-link" disabled={timerBusy} onClick={onGoals}>{tr('Manage goals','ڕێکخستنی ئامانجەکان')}</button>}</div> }}
               recentSessionId={recentSession?.id}
               routineDate={selectedRoutine ? routineContext?.routineDate : undefined}
               persistenceKey={persistenceKey}
@@ -244,6 +257,18 @@ export default function FocusPage({ progressEntries, onSaveProgress, userId, act
           <span>{tr('Ask AI Advisor', 'پرسیار لە ڕاوێژکاری زیرەک بکە')}</span>
           <ArrowUpRight size={17} aria-hidden="true" />
         </button>
+        {(!featured || upcoming.length > 0) && <section className="calm-plan goal-overview" aria-label={tr('Active goals','ئامانجە چالاکەکان')}>
+          <div className="goal-row-heading"><h2>{tr('Active goals','ئامانجە چالاکەکان')}</h2><button className="progress-link" disabled={timerBusy} onClick={onGoals}>{tr('Manage goals','ڕێکخستنی ئامانجەکان')}</button></div>
+          {upcoming.map(view => {
+            const subject = subjects.find(item => item.id === view.goal.subjectId)
+            const routine = routineItems.find(item => item.id === view.goal.routineItemId && item.subjectId === subject?.id && item.enabled)
+            return <article className="goal-row" key={view.goal.id}>
+            <h3 dir="auto">{view.goal.title}</h3><GoalDetails view={view}/>
+            {subject && (!view.goal.routineItemId || routine) && <button className="progress-link" disabled={timerBusy}
+              onClick={() => onStartRoutine(subject.id, routine?.targetMinutes, routine && {itemId: routine.id, routineDate: today})}>{tr('Open activity','کردنەوەی چالاکی')}</button>}
+          </article>})}
+          {!upcoming.length && <small>{tr('No active goals yet.', 'هێشتا ئامانجی چالاک نییە.')}</small>}
+        </section>}
         <section className="calm-plan"><div className="calm-between"><h2>{tr('Your study rhythm', 'ڕێتمی خوێندنت')}</h2><button onClick={onManage} aria-label={tr('Manage study plan','ڕێکخستنی پلانی خوێندن')}><ArrowUpRight size={19}/></button></div>{routine.length ? routine.map(item => {const done = getRoutineMinutesForDate(item, sessions, new Date()) >= item.targetMinutes; return <button className="calm-routine" key={item.id} disabled={timerBusy || !subjects.some(s => s.id === item.subjectId)} onClick={() => onStartRoutine(item.subjectId, item.targetMinutes, { itemId: item.id, routineDate: toRoutineDateKey(new Date()) })}><span className={done ? 'routine-check done' : 'routine-check'}>{done && <Check size={14}/>}</span><span><strong>{item.title}</strong><small>{item.mode === 'fixed' ? tr('Fixed','جێگیر') : tr('Rotation','خولانەوە')}</small></span><span>{item.targetMinutes}m</span></button>}) : <><p>{tr('Choose one subject, or set up a simple rotation.', 'بابەتێک هەڵبژێرە، یان خولانەوەیەکی سادە ڕێکبخە.')}</p><button className="calm-text-button" onClick={onManage}>{tr('Set up a study plan', 'پلانی خوێندن ڕێکبخە')} →</button></>}</section>
         <p className="calm-quiet-note">{tr('One session is a good start.', 'یەک سێشن دەستپێکێکی باشە.')}</p>
       </aside>

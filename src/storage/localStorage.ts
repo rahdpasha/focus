@@ -1,3 +1,4 @@
+import { readGoals } from '../utils/goalTracking.ts'
 import { readProgressEntries } from '../utils/activityProgress'
 import { subjects as defaultSubjects } from "../data/subjects"
 import type { Subject, StudySession } from "../types"
@@ -80,30 +81,7 @@ export function loadAdvancedGoals(): AdvancedGoal[] {
     const raw = localStorage.getItem(ADVANCED_GOALS_KEY)
     if (!raw) return []
 
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-
-    return parsed.filter((goal): goal is AdvancedGoal => {
-      if (!goal || typeof goal !== "object") return false
-      const value = goal as Record<string, unknown>
-
-      return (
-        typeof value.id === "string" &&
-        typeof value.title === "string" &&
-        (value.subjectId === undefined ||
-          typeof value.subjectId === "string") &&
-        typeof value.targetMinutes === "number" &&
-        Number.isFinite(value.targetMinutes) &&
-        value.targetMinutes > 0 &&
-        typeof value.deadline === "string" &&
-        (value.priority === "low" ||
-          value.priority === "medium" ||
-          value.priority === "high") &&
-        (value.status === "active" ||
-          value.status === "completed") &&
-        typeof value.createdAt === "string"
-      )
-    })
+    return readGoals(JSON.parse(raw))
   } catch {
     return []
   }
@@ -435,62 +413,7 @@ function normalizeSnapshotRecord(
     }
   }
 
-  const advancedGoals =
-    Array.isArray(
-      data.advancedGoals,
-    )
-      ? data.advancedGoals.filter(
-          (
-            goal,
-          ): goal is AdvancedGoal => {
-            if (
-              !goal ||
-              typeof goal !==
-                "object" ||
-              Array.isArray(goal)
-            ) {
-              return false
-            }
-
-            const item =
-              goal as Record<
-                string,
-                unknown
-              >
-
-            return (
-              typeof item.id ===
-                "string" &&
-              typeof item.title ===
-                "string" &&
-              (item.subjectId ===
-                undefined ||
-                typeof item.subjectId ===
-                  "string") &&
-              typeof item.targetMinutes ===
-                "number" &&
-              Number.isFinite(
-                item.targetMinutes,
-              ) &&
-              item.targetMinutes > 0 &&
-              typeof item.deadline ===
-                "string" &&
-              (item.priority ===
-                "low" ||
-                item.priority ===
-                  "medium" ||
-                item.priority ===
-                  "high") &&
-              (item.status ===
-                "active" ||
-                item.status ===
-                  "completed") &&
-              typeof item.createdAt ===
-                "string"
-            )
-          },
-        )
-      : []
+  const advancedGoals = readGoals(data.advancedGoals)
 
   const routineItems =
     Array.isArray(

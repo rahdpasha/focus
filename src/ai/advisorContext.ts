@@ -534,7 +534,7 @@ export function buildAdvisorContext(
         }
       }),
     advancedGoals:
-      advancedGoals.map((goal) => {
+      advancedGoals.filter(goal => goal.targetMinutes !== null).map((goal) => {
         const progress =
           getAdvancedGoalProgress(
             goal,
@@ -555,9 +555,9 @@ export function buildAdvisorContext(
               : undefined,
           priority: goal.priority,
           status: goal.status,
-          deadline: goal.deadline,
+          deadline: goal.deadline ?? '',
           targetMinutes:
-            goal.targetMinutes,
+            progress.targetMinutes,
           completedMinutes:
             progress.minutes,
           remainingMinutes:

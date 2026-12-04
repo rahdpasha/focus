@@ -301,7 +301,7 @@ export function parseAgentProposal(
           goal.id === targetId,
       )
 
-    if (!existing) {
+    if (!existing || existing.targetMinutes == null) {
       return undefined
     }
 
@@ -321,7 +321,7 @@ export function parseAgentProposal(
       cleanText(
         candidate.deadline,
         80,
-      ) || existing.deadline
+      ) || existing.deadline || ''
     const deadline =
       new Date(
         deadlineText,

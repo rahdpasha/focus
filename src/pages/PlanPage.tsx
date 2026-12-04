@@ -1,3 +1,5 @@
+import type { AddGoal } from '../utils/goalTracking'
+import type { ProgressEntry } from '../utils/activityProgress'
 import {
   BookOpen,
   CalendarRange,
@@ -34,6 +36,7 @@ interface PlanPageProps {
   sessions: StudySession[]
   weeklyGoal: number
   dailyGoal: number
+  progressEntries: ProgressEntry[]
   advancedGoals: AdvancedGoal[]
   routineItems: RoutineItem[]
   onSelectSubject: (id: string | null) => void
@@ -44,13 +47,7 @@ interface PlanPageProps {
   onDeleteSubject: (id: string) => void
   onDailyGoalChange: (value: number) => void
   onWeeklyGoalChange: (value: number) => void
-  onAddAdvancedGoal: (
-    title: string,
-    targetMinutes: number,
-    deadline: string,
-    priority: AdvancedGoal['priority'],
-    subjectId?: string,
-  ) => void
+  onAddAdvancedGoal: AddGoal
   onUpdateAdvancedGoal: (
     id: string,
     patch: Partial<
@@ -99,7 +96,7 @@ export default function PlanPage({
   sessions,
   weeklyGoal,
   dailyGoal,
-  advancedGoals,
+  advancedGoals, progressEntries,
   routineItems,
   onSelectSubject,
   onAddSubject,
@@ -230,6 +227,7 @@ export default function PlanPage({
       <div className="plan-v4-body">
         {section === 'plan' && (
           <StudyPlanPage
+            progressEntries={progressEntries}
             sessions={sessions}
             subjects={subjects}
             weeklyGoal={weeklyGoal}

@@ -211,7 +211,7 @@ function safeDeadline(
   value: string,
 ): Date | null {
   const date =
-    new Date(value)
+    new Date(value.length === 10 ? value + "T23:59:59.999" : value)
 
   return Number.isNaN(
     date.getTime(),
@@ -649,7 +649,7 @@ function createPlan(
       advancedGoals
   ) {
     if (
-      goal.status !==
+      !goal.targetMinutes || goal.status !==
       "active"
     ) {
       continue
@@ -685,7 +685,7 @@ function createPlan(
 
     const deadline =
       safeDeadline(
-        goal.deadline,
+        goal.deadline ?? "",
       )
 
     const daysRemaining =
@@ -761,6 +761,7 @@ function createPlan(
         ) +
         deadlineBoost,
       reasonCode,
+      routineContext: goal.routineItemId ? { itemId: goal.routineItemId, routineDate: toRoutineDateKey(now) } : undefined,
     })
   }
 

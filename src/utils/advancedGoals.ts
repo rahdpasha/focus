@@ -10,7 +10,7 @@ export interface AdvancedGoalProgress {
   completed: boolean
 }
 
-function safeDate(value: string | Date | undefined) {
+function safeDate(value: string | Date | null | undefined) {
   const date = value instanceof Date ? value : new Date(value ?? "")
   return Number.isNaN(date.getTime()) ? null : date
 }
@@ -21,9 +21,11 @@ export function getAdvancedGoalProgress(
   now = new Date(),
 ): AdvancedGoalProgress {
   const createdAt = safeDate(goal.createdAt)
-  const deadline = safeDate(goal.deadline)
+  const deadline = safeDate(goal.deadline?.length === 10 ? goal.deadline + "T23:59:59.999" : goal.deadline)
 
+  const finishedAt = goal.status === "completed" ? safeDate(goal.completedAt) : null
   const seconds = sessions.reduce((total, session) => {
+    if (goal.routineItemId && session.routineItemId !== goal.routineItemId) return total
     if (!session.completed) return total
     if (
       goal.subjectId &&
@@ -34,6 +36,7 @@ export function getAdvancedGoalProgress(
 
     const completedAt = safeDate(session.completedAt)
     if (!completedAt) return total
+    if (finishedAt && completedAt > finishedAt) return total
     if (createdAt && completedAt < createdAt) return total
     if (deadline && completedAt > deadline) return total
 
@@ -41,18 +44,18 @@ export function getAdvancedGoalProgress(
   }, 0)
 
   const minutes = Math.round(seconds / 60)
-  const targetMinutes = Math.max(1, Math.round(goal.targetMinutes))
-  const percent = Math.min(
+  const targetMinutes = goal.targetMinutes ?? 0
+  const percent = targetMinutes ? Math.min(
     100,
     Math.round((minutes / targetMinutes) * 100),
-  )
+  ) : 0
 
   const deadlinePassed = Boolean(
     deadline && now.getTime() > deadline.getTime(),
   )
 
   const completed =
-    goal.status === "completed" || percent >= 100
+    goal.status === "completed" || (targetMinutes > 0 && minutes >= targetMinutes)
 
   return {
     minutes,
