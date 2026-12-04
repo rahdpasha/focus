@@ -46,6 +46,7 @@ jobs:
           sed -i 's/^const isConfigured =$/const isConfigured = false \&\&/' src/api/supabaseClient.ts
 
       - name: Start test app
+        id: local_app
         run: |
           (npm run dev -- --host 127.0.0.1 --port 4175 > /tmp/focus-mobile-qa-vite.log 2>&1 &)
           for attempt in $(seq 1 50); do
@@ -58,27 +59,35 @@ jobs:
           exit 1
 
       - name: Verify mobile and desktop workspace journeys in WebKit and Chromium
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         run: node tests/workspace-browser.mjs
 
       - name: Verify goal deadlines, linked progress and responsive layout
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         run: node tests/goal-tracking-browser.mjs
 
       - name: Verify activity progress across timer cycles, restarts and themes
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         run: node tests/activity-progress-browser.mjs
 
       - name: Browse six pages and nested mobile screens
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         run: node tests/mobile-visual-smoke.mjs
 
       - name: Verify Muse belongings and persistence
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         run: node tests/muse-browser.mjs
 
       - name: Verify timer recovery after full device shutdown
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         run: node tests/timer-shutdown-browser.mjs
 
       - name: Verify Home Screen app recognizes new deployed builds
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         run: node tests/pwa-update-browser.mjs
 
       - name: Verify Appearance interactions and capture theme screenshots
+        if: ${{ !cancelled() && steps.local_app.outcome == 'success' }}
         env:
           FOCUS_TEST_URL: http://127.0.0.1:4175
         run: node tests/appearance-browser.mjs

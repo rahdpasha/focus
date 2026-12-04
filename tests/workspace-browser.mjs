@@ -28,7 +28,7 @@ for (const [engine, name, width, height] of scenarios) {
     await page.locator('.routine-config-title').filter({hasText:'Networks lab'}).waitFor()
     await fit()
     await page.locator('.routine-schedule summary').first().click()
-    await page.locator('.routine-schedule[open] select').first().waitFor()
+    await page.getByLabel('Recovery window for Networks lab').selectOption('2')
     await button(dock,'Focus').click()
     await button(page,'Choose activity').click()
     const dialog=page.getByRole('dialog')
@@ -48,11 +48,22 @@ for (const [engine, name, width, height] of scenarios) {
     await button(page,'Start focus').click()
     await button(page,'Pause').click()
     await button(page,'Resume').click()
+    // A focus log is created once at least one second of studying has elapsed.
+    await page.waitForFunction(() => {
+      const timer = JSON.parse(localStorage.getItem('focus.activeTimer.v1:local') || 'null')
+      return timer?.sessionStartedAt && Date.now() - new Date(timer.sessionStartedAt).getTime() >= 1500
+    })
     await button(page,'Done for Today').click()
     await dialog.getByLabel('Continue next time').fill('Exercise 7')
     await button(dialog,'Save & finish').click()
     await page.reload()
     await page.locator('.activity-resume').getByText('Exercise 7').waitFor()
+    const log = await page.evaluate(() => {
+      const routine = JSON.parse(localStorage.getItem('focus-routine-items')).find(item => item.title === 'Networks lab')
+      const session = JSON.parse(localStorage.getItem('focus-sessions')).find(item => item.routineItemId === routine.id)
+      return { recovery: routine.recoveryDays, notes: session?.notes }
+    })
+    assert.deepEqual(log, { recovery: 2, notes: 'Reviewed routing' })
     await fit()
     await page.screenshot({path:'mobile-qa-artifacts/workspace-'+name+'.png',animations:'disabled'})
     await button(page,'Choose activity').focus()

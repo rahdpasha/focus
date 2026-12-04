@@ -121,7 +121,7 @@ try {
     if (await row.locator('.goal-options').getAttribute('open') === null) await row.locator('.goal-options summary').click()
     await button(row, 'Complete').click()
     assert.equal(await row.isVisible(), false)
-    await manager.locator('.goal-archive summary').click()
+    await manager.locator('.goal-archive > summary').click()
     if (await row.locator('.goal-options').getAttribute('open') === null) await row.locator('.goal-options summary').click()
     await button(row, 'Reopen').click()
     await row.waitFor()
