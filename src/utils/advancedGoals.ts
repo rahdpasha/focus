@@ -38,7 +38,9 @@ export function getAdvancedGoalProgress(
     if (!completedAt) return total
     if (finishedAt && completedAt > finishedAt) return total
     if (createdAt && completedAt < createdAt) return total
-    if (deadline && completedAt > deadline) return total
+    // Legacy timed challenges have a precise cutoff. A calendar due date stays
+    // on the goal while the user continues working after that date.
+    if (deadline && goal.deadline?.length !== 10 && completedAt > deadline) return total
 
     return total + Math.max(0, session.actualDuration || 0)
   }, 0)

@@ -43,4 +43,12 @@ begin
   update public.advanced_goals set status='active' where client_id='book';
   if found then raise exception 'Another account can reopen a goal'; end if;
 end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+do $$
+begin
+  if not exists(select 1 from public.advanced_goals g join public.activity_progress a
+    on a.user_id=g.user_id and a.subject_client_id=g.subject_client_id and a.routine_item_client_id=g.routine_item_client_id
+    where g.client_id='book' and g.status='completed' and g.due_on='2027-01-04' and g.measure->>'total'='20'
+      and a.counts->>'chapters'='12') then raise exception 'Returning account lost its goal or progress'; end if;
+end $$;
 rollback;
