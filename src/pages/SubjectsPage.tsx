@@ -262,19 +262,6 @@ export default function SubjectsPage({
         }
       />
 
-      {/* Plan hides nested page headers to avoid duplicate titles, so the
-          creation action must live in the visible Subjects content too. */}
-      <div className="subjects-inline-actions">
-        <button
-          type="button"
-          className="cyber-btn"
-          onClick={() => setShowCreate(true)}
-        >
-          <Plus size={15} />
-          {t('addSubject')}
-        </button>
-      </div>
-
       {subjects.length === 0 ? (
         <section className="glass-panel subjects-empty">
           <div className="subjects-empty-icon">
@@ -286,17 +273,6 @@ export default function SubjectsPage({
           <p>
             {tr('Add the subjects you actually study. FOCUS will use them across sessions, plans, progress and guidance.', 'ئەو بابەتانە زیاد بکە کە بەڕاستی دەیانخوێنیت. FOCUS لە سێشن، پلان، پێشکەوتن و ڕێنماییدا بەکاریان دەهێنێت.')}
           </p>
-          <button
-            type="button"
-            className="cyber-btn"
-            onClick={() =>
-              setShowCreate(
-                true,
-              )
-            }
-          >
-            {t('addSubject')}
-          </button>
         </section>
       ) : (
         <div className="subjects-grid">

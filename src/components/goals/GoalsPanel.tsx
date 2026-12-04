@@ -75,6 +75,7 @@ export default function GoalsPanel({
               {tr('Open activity', 'کردنەوەی چالاکی')}
             </button>
           )}
+          <details className="goal-options"><summary>{tr('Manage goal','ڕێکخستنی ئامانج')}</summary><div>
           <button type="button" onClick={() => setEditor(g.id)}>
             {tr('Edit', 'دەستکاری')}
           </button>
@@ -97,6 +98,7 @@ export default function GoalsPanel({
               ? tr('Confirm delete', 'سڕینەوە پشتڕاست بکەرەوە')
               : tr('Delete', 'سڕینەوە')}
           </button>
+          </div></details>
         </div>
       </article>
     )

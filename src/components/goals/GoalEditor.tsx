@@ -145,6 +145,7 @@ export default function GoalEditor({
           ))}
         </select>
       </label>
+      <details className="goal-measure-choice" open={kind !== 'none' || undefined}><summary>{tr('Track an amount','پێوانەکردنی بڕ')}</summary>
       <label>
         {tr('Measure progress', 'پێوانەی پێشکەوتن')}
         <select
@@ -194,6 +195,7 @@ export default function GoalEditor({
           )}
         </div>
       )}
+      </details>
       <details>
         <summary>{tr('Priority', 'گرنگی')}</summary>
         <select

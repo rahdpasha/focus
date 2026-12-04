@@ -86,15 +86,17 @@ export default function ActivityProgress({
         <button type="button" aria-label={tr('Edit stopping point', 'دەستکاریی شوێنی وەستان')} onClick={() => openForm(latest)}><Pencil size={16}/></button>
       </header>
       <small>{tr('Last saved', 'دوا پاشەکەوتکردن')} · <time dateTime={latest.createdAt} title={dateFormat.format(new Date(latest.createdAt))}>{relativeDate(latest.createdAt)}</time></small>
-      {location(latest)}
+      <p className="resume-preview">{latest.nextStep && <strong>{tr('Next','دواتر')} · </strong>}<bdi>{latest.nextStep || latest.stoppedAt ||
+        Object.entries(latest.counts ?? {}).map(([unit, count]) => tr(`${count} ${unitLabels[unit as CountUnit][0].toLowerCase()}`, `${count} ${unitLabels[unit as CountUnit][1]}`)).join(' · ')}</bdi></p>
+      {latest.nextStep && <span className="sr-only">{tr('Continue next time','جاری داهاتوو لێرەوە دەست پێ بکە')}</span>}
       <button type="button" className="progress-link" onClick={() => setView({ kind: 'history' })}><History size={14}/>{historyTitle}</button>
     </section>}
-    {goalSummary}
     {children}
     <div className="progress-finish">
       <button type="button" className="timer-v5-secondary" onClick={() => openForm()}><CircleCheck size={16}/>{done}</button>
       <small role="status">{announcement}</small>
     </div>
+    {goalSummary}
     {view?.kind === 'history' && <Modal title={historyTitle} onClose={() => setView(null)}>
       <p className="progress-activity" dir="auto">{activityName}</p>
       <ol className="progress-history">{history.map(entry => <li key={entry.id}>

@@ -15,7 +15,7 @@ const devices = [
   { name: 'large', width: 430, height: 932 },
   { name: 'landscape', width: 700, height: 390 },
 ]
-const tabs = ['Focus', 'Progress', 'League', 'Settings']
+const tabs = ['Focus', 'Plan', 'Progress', 'Settings']
 const errors = []
 let screenshots = 0
 
@@ -77,7 +77,8 @@ try {
     for (let i = 0; i < tabs.length; i++) {
       await buttons.nth(i).click()
       // League is lazy-loaded; wait for its stable content.
-      if (tabs[i] === 'League') {
+      if (tabs[i] === 'Progress') {
+        await page.locator('.calm-tabs').getByRole('button',{name:'League',exact:true}).click()
         // CI intentionally disables Supabase, so League shows its signed-out
         // entry screen. Authenticated standings were tested on a real device.
         await page.locator('.league-v4-signed-out, .league-v4-grid').first().waitFor()
@@ -150,17 +151,14 @@ try {
     }
 
     if (device.name === 'iphone') {
-      await buttons.nth(3).click()
-      await page.locator('.calm-manage').click()
-      const dialog = page.locator('dialog.calm-modal')
-      await dialog.waitFor({ state: 'visible' })
-      const visible = await dialog.evaluate((el) => {
-        const rect = el.getBoundingClientRect()
-        return rect.top >= 0 && rect.bottom <= window.innerHeight + 2 &&
-          getComputedStyle(el).overflowY !== 'hidden'
-      })
-      assert.ok(visible, 'Plan dialog must fit and scroll on iPhone')
+      await buttons.nth(1).click()
+      await page.locator('.goal-manager').waitFor()
+      await buttons.nth(0).click()
+      await page.getByRole('button',{name:'Choose activity'}).click()
+      const dialog = page.getByRole('dialog')
+      assert.ok(await dialog.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 2))
       await page.keyboard.press('Escape')
+      assert.equal(await dialog.count(),0)
     }
     await context.close()
   }

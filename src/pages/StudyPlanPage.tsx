@@ -112,85 +112,6 @@ export default function StudyPlanPage({
       <div className="study-plan-v5">
         <GoalsPanel goals={advancedGoals} sessions={sessions} entries={progressEntries} subjects={subjects} routines={routineItems}
           onAdd={onAddAdvancedGoal} onUpdate={onUpdateAdvancedGoal} onDelete={onDeleteAdvancedGoal} onStart={onStartSession}/>
-        <section className="study-plan-overview">
-          <article className="glass-panel study-plan-progress-card">
-            <div className="study-plan-progress-head">
-              <div>
-                <span>{tr('Today', 'ئەمڕۆ')}</span>
-                <strong className="mono">
-                  {plan.todayCompletedMinutes}
-                  {language === 'ku'
-                    ? ' خولەک'
-                    : 'm'}
-                  <small>
-                    {' / '}
-                    {dailyGoal}
-                    {language === 'ku'
-                      ? ' خولەک'
-                      : 'm'}
-                  </small>
-                </strong>
-              </div>
-              <b className="mono">
-                {dailyPercent}%
-              </b>
-            </div>
-
-            <div className="study-plan-progress-track">
-              <div
-                style={{
-                  width: `${dailyPercent}%`,
-                }}
-              />
-            </div>
-
-            <p>
-              {plan.todayRemainingMinutes > 0
-                ? tr(`${plan.todayRemainingMinutes}m left to close today.`, `${plan.todayRemainingMinutes} خولەک ماوە بۆ تەواوکردنی ئەمڕۆ.`)
-                : tr('Daily target complete. Keep the rhythm, not the pressure.', 'ئامانجی ڕۆژانە تەواو بوو. ڕێتمەکەت بپارێزە، نە فشارەکە.')}
-            </p>
-          </article>
-
-          <article className="glass-panel study-plan-progress-card">
-            <div className="study-plan-progress-head">
-              <div>
-                <span>{tr('This week', 'ئەم هەفتەیە')}</span>
-                <strong className="mono">
-                  {weeklyHours}h
-                  <small>
-                    / {weeklyGoalHours}h
-                  </small>
-                </strong>
-              </div>
-              <b className="mono">
-                {weeklyPercent}%
-              </b>
-            </div>
-
-            <div className="study-plan-progress-track">
-              <div
-                style={{
-                  width: `${weeklyPercent}%`,
-                }}
-              />
-            </div>
-
-            <p>
-              {plan.weeklyRemainingMinutes > 0
-                ? tr(`${Math.round(
-                    (plan.weeklyRemainingMinutes /
-                      60) *
-                      10,
-                  ) / 10}h left this week.`, `${Math.round(
-                    (plan.weeklyRemainingMinutes /
-                      60) *
-                      10,
-                  ) / 10} کاتژمێر لەم هەفتەیە ماوە.`)
-                : tr('Weekly target complete. Protect the consistency you built.', 'ئامانجی هەفتانە تەواو بوو. بەردەوامییەکەی دروستت کردووە بپارێزە.')}
-            </p>
-          </article>
-        </section>
-
         <section className="glass-panel study-plan-action-panel">
           <div className="study-plan-section-head">
             <div>
@@ -198,7 +119,7 @@ export default function StudyPlanPage({
                 {tr('Today', 'ئەمڕۆ')}
               </div>
               <h2>
-                {tr('The next useful work', 'کاری بەسوودی داهاتوو')}
+                {tr('Suggested sessions', 'سێشنە پێشنیارکراوەکان')}
               </h2>
             </div>
 
@@ -310,6 +231,86 @@ export default function StudyPlanPage({
               )
             )}
           </div>
+        </section>
+
+        <details className="workspace-disclosure plan-review"><summary>{tr('Weekly plan & time targets','پلانی هەفتانە و ئامانجی کات')}</summary>
+        <section className="study-plan-overview">
+          <article className="glass-panel study-plan-progress-card">
+            <div className="study-plan-progress-head">
+              <div>
+                <span>{tr('Today', 'ئەمڕۆ')}</span>
+                <strong className="mono">
+                  {plan.todayCompletedMinutes}
+                  {language === 'ku'
+                    ? ' خولەک'
+                    : 'm'}
+                  <small>
+                    {' / '}
+                    {dailyGoal}
+                    {language === 'ku'
+                      ? ' خولەک'
+                      : 'm'}
+                  </small>
+                </strong>
+              </div>
+              <b className="mono">
+                {dailyPercent}%
+              </b>
+            </div>
+
+            <div className="study-plan-progress-track">
+              <div
+                style={{
+                  width: `${dailyPercent}%`,
+                }}
+              />
+            </div>
+
+            <p>
+              {plan.todayRemainingMinutes > 0
+                ? tr(`${plan.todayRemainingMinutes}m left to close today.`, `${plan.todayRemainingMinutes} خولەک ماوە بۆ تەواوکردنی ئەمڕۆ.`)
+                : tr('Daily target complete. Keep the rhythm, not the pressure.', 'ئامانجی ڕۆژانە تەواو بوو. ڕێتمەکەت بپارێزە، نە فشارەکە.')}
+            </p>
+          </article>
+
+          <article className="glass-panel study-plan-progress-card">
+            <div className="study-plan-progress-head">
+              <div>
+                <span>{tr('This week', 'ئەم هەفتەیە')}</span>
+                <strong className="mono">
+                  {weeklyHours}h
+                  <small>
+                    / {weeklyGoalHours}h
+                  </small>
+                </strong>
+              </div>
+              <b className="mono">
+                {weeklyPercent}%
+              </b>
+            </div>
+
+            <div className="study-plan-progress-track">
+              <div
+                style={{
+                  width: `${weeklyPercent}%`,
+                }}
+              />
+            </div>
+
+            <p>
+              {plan.weeklyRemainingMinutes > 0
+                ? tr(`${Math.round(
+                    (plan.weeklyRemainingMinutes /
+                      60) *
+                      10,
+                  ) / 10}h left this week.`, `${Math.round(
+                    (plan.weeklyRemainingMinutes /
+                      60) *
+                      10,
+                  ) / 10} کاتژمێر لەم هەفتەیە ماوە.`)
+                : tr('Weekly target complete. Protect the consistency you built.', 'ئامانجی هەفتانە تەواو بوو. بەردەوامییەکەی دروستت کردووە بپارێزە.')}
+            </p>
+          </article>
         </section>
 
         <section className="glass-panel study-plan-allocation-panel">
@@ -494,6 +495,7 @@ export default function StudyPlanPage({
             </label>
           </div>
         </section>
+        </details>
       </div>
     </PageContainer>
   )

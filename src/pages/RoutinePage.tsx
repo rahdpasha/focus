@@ -637,13 +637,10 @@ export default function RoutinePage({
         )}
 
         <section className="glass-panel routine-panel routine-builder">
-          <div className="eyebrow">
-            {tr('Build your routine', 'ڕوتینەکەت دروست بکە')}
-          </div>
-          <h2>{tr('Fixed + rotating study', 'خوێندنی جێگیر + گۆڕاو')}</h2>
-
+          <details className="workspace-disclosure routine-create"><summary>{tr('Add a routine','زیادکردنی ڕوتین')}</summary>
           <div className="routine-builder-grid">
             <input
+              aria-label={tr('Routine name','ناوی ڕوتین')}
               value={title}
               maxLength={80}
               placeholder={tr('Name (optional)', 'ناو (ئارەزوومەندانە)')}
@@ -657,6 +654,7 @@ export default function RoutinePage({
 
             <div className="v4-subject-field">
               <select
+                aria-label={tr('Routine subject','بابەتی ڕوتین')}
                 value={selectedSubjectId}
                 onChange={(event) =>
                   setSubjectId(
@@ -877,6 +875,8 @@ export default function RoutinePage({
             </div>
           )}
 
+          </details>
+          {routineItems.length > 0 && <h2>{tr('Your routines','ڕوتینەکانت')}</h2>}
           <div className="routine-config-list">
             {routineItems.length > 1 && <label className="goal-filters">{tr('Filter activities by subject','پاڵاوتنی چالاکییەکان بەپێی بابەت')}
               <select aria-label={tr('Filter activities by subject','پاڵاوتنی چالاکییەکان بەپێی بابەت')} value={activeFilter} onChange={e => setActivityFilter(e.target.value)}>
@@ -996,7 +996,7 @@ export default function RoutinePage({
                       )}
                     </button>
 
-                    <div className="routine-config-controls">
+                    <details className="routine-schedule"><summary>{tr('Edit schedule','دەستکاریی خشتە')}</summary><div className="routine-config-controls">
                       {WEEKDAYS.map(
                         (day) => {
                           const active =
@@ -1092,7 +1092,7 @@ export default function RoutinePage({
                           {tr('+3 days', '+٣ ڕۆژ')}
                         </option>
                       </select>
-                    </div>
+                    </div></details>
                   </div>
                 )
               },

@@ -3,7 +3,6 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
-  ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -155,52 +154,18 @@ export default function AuthScreen() {
   return (
     <main className="auth-screen">
       <section className="auth-shell">
-        <aside className="auth-intro">
-          <div className="auth-mark">F</div>
-
-          <div>
-            <div className="eyebrow">
-              {tr('Your focus workspace', 'شوێنی کاری سەرنجت')}
-            </div>
-
-            <h1>
-              {tr(
-                'Make room for focus.',
-                'شوێنێک بۆ سەرنج بکەرەوە.',
-              )}
-            </h1>
-
-            <p>
-              {tr(
-                'Choose a subject. Find your rhythm. See your progress.',
-                'بابەتێک هەڵبژێرە. ڕێتمی خۆت بدۆزەرەوە. پێشکەوتنت ببینە.',
-              )}
-            </p>
-          </div>
-
-          <div className="auth-trust">
-            <ShieldCheck size={17} />
-            <span>
-              {tr(
-                'Your private study data stays tied to your account and is never shown on public League profiles.',
-                'داتای تایبەتی خوێندنت تەنها بە هەژمارەکەتەوە پەیوەستە و لە پڕۆفایلی گشتی پێشبڕکێدا پیشان نادرێت.',
-              )}
-            </span>
-          </div>
-        </aside>
-
         <form
           onSubmit={submit}
           className="glass-panel auth-card"
         >
           <div className="auth-card-head">
-            <span>FOCUS</span>
+            <span className="auth-wordmark">focus.</span>
 
-            <h2>
+            <h1>
               {signingUp
                 ? tr('Create your account', 'هەژمارەکەت دروست بکە')
-                : tr('Welcome back', 'بەخێربێیتەوە')}
-            </h2>
+                : tr('Sign in to FOCUS', 'بچۆ ژوورەوە بۆ FOCUS')}
+            </h1>
 
             <p>
               {signingUp
@@ -241,7 +206,7 @@ export default function AuthScreen() {
             <div className="auth-input-wrap">
               <Mail size={16} />
               <input
-                type="email"
+                type="email" inputMode="email" autoCapitalize="none" spellCheck={false}
                 value={email}
                 onChange={(event) =>
                   setEmail(event.target.value)

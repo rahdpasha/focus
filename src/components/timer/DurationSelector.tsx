@@ -75,6 +75,7 @@ export default function DurationSelector({
 
             return (
               <button
+                aria-pressed={active}
                 key={
                   item.value
                 }
@@ -140,6 +141,8 @@ export default function DurationSelector({
       {showCustom && (
         <div className="duration-v5-custom">
           <input
+            aria-label={t('minutes')}
+            inputMode="numeric"
             autoFocus
             type="number"
             min="1"

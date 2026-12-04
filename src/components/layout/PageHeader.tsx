@@ -16,10 +16,6 @@ export default function PageHeader({
   return (
     <header className={compact ? 'page-header page-header-compact' : 'page-header'}>
       <div className="page-header-copy">
-        <div className="page-header-kicker">
-          FOCUS / {title}
-        </div>
-
         <h1>{title}</h1>
 
         {description && (

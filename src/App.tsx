@@ -79,7 +79,7 @@ function AuthenticatedApp({
     navigator.serviceWorker?.addEventListener('message', receive)
     return () => { window.removeEventListener('hashchange', openMuse); navigator.serviceWorker?.removeEventListener('message', receive) }
   }, [])
-  const [planEntry, setPlanEntry] = useState<'subjects' | 'advisor' | 'plan'>('subjects')
+  const [planEntry, setPlanEntry] = useState<'subjects' | 'routine' | 'advisor' | 'plan'>('plan')
   const [recommendedMinutes, setRecommendedMinutes] =
     useState<number | undefined>()
   const [
@@ -180,38 +180,14 @@ function AuthenticatedApp({
     setPage('focus')
   }
 
-  const handleAddSubject = (
-    name: string,
-    color: string,
-  ) => {
-    if (timerActive) return
-    setRoutineSessionContext(undefined)
-    data.addSubject(name, color)
-    setPage('focus')
-  }
-
-  const handleSelectSubject = (
-    id: string | null,
-  ) => {
-    if (timerActive) { setPage('focus'); return }
-    setRoutineSessionContext(undefined)
-    data.selectSubject(id)
-    setPage('focus')
-  }
-
   const openSubjectCreator = () => { setSubjectName(''); setShowSubjectCreator(true) }
-  const openPlan = () => { setPlanEntry('subjects'); setPage('plan') }
+  const openPlan = () => { setPlanEntry('routine'); setPage('plan') }
   const openAdvisor = () => { setPlanEntry('advisor'); setPage('plan') }
 
   return (
     <AppShell
       page={page}
-      onPageChange={next => { if (next === 'muse') setMuseVisited(true); setPage(next) }}
-      subjects={data.subjects}
-      activeSubjectId={data.activeSubjectId}
-      onSelectSubject={handleSelectSubject}
-      onAddSubject={handleAddSubject}
-      onDeleteSubject={data.deleteSubject}
+      onPageChange={next => { if (next === 'muse') setMuseVisited(true); if (next === 'plan') setPlanEntry('plan'); setPage(next) }}
     >
       {<div hidden={page !== 'focus'}><FocusPage
           userId={auth.session?.user.id ?? null}
@@ -220,7 +196,6 @@ function AuthenticatedApp({
           sessions={data.sessions}
           weeklyGoal={data.weeklyGoal}
           onActivityChange={setTimerActive}
-          dailyGoal={data.dailyGoal}
           routineItems={data.routineItems}
           onStartRoutine={startRecommendedSession}
           advancedGoals={data.advancedGoals}
@@ -243,21 +218,14 @@ function AuthenticatedApp({
           progressEntries={data.progressEntries}
           onSaveProgress={data.saveProgress}
           onAddSession={data.addSession}
-          onSelectSubject={(subjectId) => {
-            setRoutineSessionContext(
-              undefined,
-            )
-            data.selectSubject(
-              subjectId,
-            )
-          }}
           onAddSubjectRequest={() =>
             openSubjectCreator()
           }
         /></div>}
 
-      {page === 'plan' && (<Modal title={tr('Subjects & study plan', 'بابەتەکان و پلانی خوێندن')} onClose={() => setPage('focus')}><Suspense fallback={<p>{tr('Loading…','بارکردن…')}</p>}>
-        {timerActive ? <p>{tr('Finish or reset your session before editing your study plan.', 'پێش گۆڕینی پلانی خوێندن، سێشنەکەت تەواو بکە یان ڕێکی بخەرەوە.')}</p> : <PlanPage
+      {page === 'plan' && (<Suspense fallback={<p>{tr('Loading…','بارکردن…')}</p>}>
+        {timerActive ? <section className="workspace-busy"><h1>{tr('Plan','پلان')}</h1><p>{tr('Finish or reset your session before editing your study plan.', 'پێش گۆڕینی پلانی خوێندن، سێشنەکەت تەواو بکە یان ڕێکی بخەرەوە.')}</p><button className="cyber-btn" onClick={() => setPage('focus')}>{tr('Back to timer','گەڕانەوە بۆ کاتژمێر')}</button></section> : <PlanPage
+          key={planEntry}
           initialSection={planEntry}
           progressEntries={data.progressEntries}
           subjects={data.subjects}
@@ -281,7 +249,7 @@ function AuthenticatedApp({
           onStartSession={startRecommendedSession}
         />
         }
-      </Suspense></Modal>)}
+      </Suspense>)}
 
       {museVisited && <div hidden={page !== 'muse'}><Suspense fallback={<p>{tr('Loading Muse…','میوز بار دەکرێت…')}</p>}><MusePage
         userId={auth.session?.user.id ?? null}
@@ -306,28 +274,20 @@ function AuthenticatedApp({
           weeklyGoalsHistory={
             data.weeklyGoalsHistory
           }
+          league={<LeaguePage userId={auth.session?.user.id ?? null} displayName={auth.session?.user.displayName}/> }
           onStartFocus={() =>
             setPage('focus')
           }
         />
       )}
 
-      {page === 'league' && (<Suspense fallback={<p>{tr('Loading league…', 'پێشبڕکێ بار دەکرێت…')}</p>}>
-        <LeaguePage
-          userId={auth.session?.user.id ?? null}
-          displayName={auth.session?.user.displayName}
-        />
-      </Suspense>)}
-
       {page === 'settings' && (
         <PageContainer>
           <PageHeader
             compact
             title={t('settings')}
-            description={tr('Make it yours.', 'بە خواستی خۆت ڕێکی بخە.')}
           />
 
-          <button className="calm-manage" onClick={openPlan}>{tr('Subjects & study plan', 'بابەتەکان و پلانی خوێندن')} →</button>
           <Settings
             userId={auth.session?.user.id ?? null}
             settings={data.settings}

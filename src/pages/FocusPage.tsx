@@ -5,7 +5,8 @@ import type { AdvancedGoal } from '../storage/types'
 import { progressHistory, sameActivity, type ProgressEntry } from '../utils/activityProgress'
 import { createClientId } from '../utils/clientId'
 import { useCallback, useRef, useState } from 'react'
-import { Plus, BookOpen, Flame, ArrowUpRight, Check, Headphones, BrainCircuit } from 'lucide-react'
+import { Plus, Clock3, ArrowUpRight, Check, Headphones, BrainCircuit } from 'lucide-react'
+import ActivityPicker from '../components/timer/ActivityPicker'
 import Timer from '../components/timer/Timer'
 import type { Subject, StudySession, Subtask } from '../types'
 import type { RoutineItem, RoutineSessionContext } from '../storage/types'
@@ -18,7 +19,6 @@ interface FocusPageProps {
   onActivityChange: (active: boolean) => void
   advancedGoals: AdvancedGoal[]
   onGoals: () => void
-  dailyGoal: number
   progressEntries: ProgressEntry[]
   onSaveProgress: (entry: ProgressEntry) => void
   routineItems: RoutineItem[]
@@ -44,14 +44,11 @@ interface FocusPageProps {
   onAddSession: (
     session: StudySession,
   ) => void
-  onSelectSubject?: (
-    subjectId: string,
-  ) => void
   onAddSubjectRequest?: () => void
 }
 
 
-export default function FocusPage({ advancedGoals, onGoals, progressEntries, onSaveProgress, userId, activeSubject, subjects = [], sessions = [], dailyGoal, routineItems, onStartRoutine, onManage, onAdvisor, shortBreak, longBreak, sessionsBeforeLongBreak, autoStartBreak, soundEnabled, soundVolume, notificationsEnabled, onActivityChange, initialFocusMinutes, routineContext, onAddSession, onSelectSubject, onAddSubjectRequest }: FocusPageProps) {
+export default function FocusPage({ advancedGoals, onGoals, progressEntries, onSaveProgress, userId, activeSubject, subjects = [], sessions = [], routineItems, onStartRoutine, onManage, onAdvisor, shortBreak, longBreak, sessionsBeforeLongBreak, autoStartBreak, soundEnabled, soundVolume, notificationsEnabled, onActivityChange, initialFocusMinutes, routineContext, onAddSession, onAddSubjectRequest }: FocusPageProps) {
   const { t, tr } = useI18n()
   const now = useGoalClock()
   const [timerBusy, setTimerBusy] = useState(false)
@@ -72,15 +69,29 @@ export default function FocusPage({ advancedGoals, onGoals, progressEntries, onS
   const linked = goals.filter(({goal}) => goal.subjectId === activity.subjectId && goal.routineItemId === activity.routineItemId)
   const featured = linked[0]
   const upcoming = goals.filter(v => v !== featured).slice(0, 3)
+  const lastPlace = progressEntries.reduce<ProgressEntry | undefined>((latest, entry) => {
+    if (latest && latest.createdAt >= entry.createdAt) return latest
+    if (!subjects.some(s => s.id === entry.subjectId) ||
+        (entry.routineItemId && !routineItems.some(r => r.enabled && r.id === entry.routineItemId && r.subjectId === entry.subjectId))) return latest
+    return entry
+  }, undefined)
+  const lastRoutine = lastPlace && routineItems.find(item => item.id === lastPlace.routineItemId && item.subjectId === lastPlace.subjectId)
   const recentSession = sessions.filter(session => sameActivity(session, activity) && toRoutineDateKey(session.completedAt) === today)
     .sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime())[0]
-  const [sessionNotes, setSessionNotes] = useState('')
-  const [subtasks, setSubtasks] = useState<Subtask[]>([])
-  const [step, setStep] = useState('')
+  const [drafts, setDrafts] = useState<Record<string, {notes: string; tasks: Subtask[]; step: string}>>({})
+  const draftKey = JSON.stringify([activity.subjectId, activity.routineItemId])
+  const draft = drafts[draftKey] ?? {notes:'',tasks:[],step:''}
+  const {notes:sessionNotes,tasks:subtasks,step} = draft
+  const changeDraft = (patch: Partial<typeof draft>) => setDrafts(previous => ({
+    ...previous,[draftKey]:{...(previous[draftKey] ?? draft),...patch},
+  }))
+  const setSessionNotes = (notes: string) => changeDraft({notes})
+  const setSubtasks = (update: (items: Subtask[]) => Subtask[]) => changeDraft({tasks:update(subtasks)})
+  const setStep = (value: string) => changeDraft({step:value})
   const [ambient, setAmbient] = useState<AmbientSoundType>('off')
   const summary = getFocusSummary(sessions)
-  const routine = getRoutineItemsForDate(routineItems, new Date())
-  const resetIntent = () => { setSessionNotes(''); setSubtasks([]) }
+  const routine = getRoutineItemsForDate(routineItems, now)
+  const resetIntent = () => changeDraft({notes:'',tasks:[],step:''})
   const pushJobQueue = useRef<Promise<unknown>>(Promise.resolve())
 
   function queueTimerJob(run: () => Promise<unknown>) {
@@ -124,19 +135,13 @@ export default function FocusPage({ advancedGoals, onGoals, progressEntries, onS
 
 
   return <div className="calm-focus">
-    <header className="calm-page-heading"><div><span className="calm-eyebrow">{tr('STUDY SESSION', 'کاتی خوێندن')}</span><h1>{tr('Focus time', 'کاتی سەرنج')}</h1></div><span className="calm-streak"><Flame size={17} />{summary.streak} {tr('day streak', 'ڕۆژ بەردەوامی')}</span></header>
+    <header className="calm-page-heading"><h1>{tr('Focus', 'سەرنج')}</h1><span className="today-total"><Clock3 size={16}/>{tr(`${summary.todayMinutes} min today`, `${summary.todayMinutes} خولەک ئەمڕۆ`)}</span></header>
     <div className="calm-focus-grid">
       <section className="calm-timer-card">
-        <div className="calm-subject-picker"><BookOpen size={18} /><select aria-label={t('selectSubject')} value={sessionSubject?.id ?? ''} disabled={timerBusy} onChange={e => { onSelectSubject?.(e.target.value) }}>{!subjects.length && <option value="">{tr('Choose a subject', 'بابەتێک هەڵبژێرە')}</option>}{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select><button disabled={timerBusy} onClick={onAddSubjectRequest} aria-label={t('addSubject')}><Plus size={19} /></button></div>
-        {activities.length > 0 && <label className="progress-activity-picker">{tr('Activity', 'چالاکی')}
-          <select aria-label={tr('Activity', 'چالاکی')} value={selectedRoutine?.id ?? ''} disabled={timerBusy} onChange={event => {
-            const item = activities.find(candidate => candidate.id === event.target.value)
-            onStartRoutine(sessionSubject?.id, item?.targetMinutes, item ? { itemId: item.id, routineDate: today } : undefined)
-          }}>
-            <option value="">{tr('Whole subject', 'هەموو بابەتەکە')}</option>
-            {activities.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select>
-        </label>}
+        {sessionSubject && <ActivityPicker subjects={subjects} routines={routineItems} entries={progressEntries} subject={sessionSubject} routine={selectedRoutine}
+          disabled={timerBusy} onCreate={() => onAddSubjectRequest?.()} onChoose={(id,item) => {
+            onStartRoutine(id,item?.targetMinutes,item ? {itemId:item.id,routineDate:today} : undefined)
+          }}/>}
         {sessionSubject ? <div className="calm-timer-body">
             <Timer
               key={JSON.stringify([activity.subjectId, activity.routineItemId])}
@@ -251,12 +256,10 @@ export default function FocusPage({ advancedGoals, onGoals, progressEntries, onS
         <details className="calm-session-options"><summary><Headphones size={16}/>{tr('Sound & notes', 'دەنگ و تێبینی')}</summary><label>{tr('Background sound', 'دەنگی پاشبنەما')}<select value={ambient} onChange={e => { const value = e.target.value as AmbientSoundType; setAmbient(value); if(value === 'off') ambientAudio.stop(); else ambientAudio.play(value, soundVolume / 100) }}><option value="off">{tr('Off','کوژاوە')}</option><option value="brown">{tr('Brown noise','دەنگی براون')}</option><option value="pink">{tr('Pink noise','دەنگی پینک')}</option><option value="white">{tr('White noise','دەنگی سپی')}</option><option value="binaural">{tr('Alpha','ئەلفا')}</option></select></label><label>{tr('Session note', 'تێبینی سێشن')}<textarea rows={2} value={sessionNotes} onChange={e => setSessionNotes(e.target.value)} maxLength={1000}/></label><div className="calm-checklist">{subtasks.map(task => <label key={task.id}><input type="checkbox" checked={task.completed} onChange={e => setSubtasks(items => items.map(item => item.id === task.id ? {...item, completed: e.target.checked} : item))}/>{task.text}<button onClick={() => setSubtasks(items => items.filter(item => item.id !== task.id))} aria-label={tr('Remove step','لابردنی هەنگاو')}>×</button></label>)}<form onSubmit={e => { e.preventDefault(); if(step.trim()) {setSubtasks(items => [...items,{id:createClientId(),text:step.trim(),completed:false}]);setStep('')} }}><input aria-label={tr('Add a step','زیادکردنی هەنگاو')} placeholder={tr('Add a step','زیادکردنی هەنگاو')} value={step} onChange={e => setStep(e.target.value)} maxLength={160}/><button disabled={!step.trim()}>{tr('Add','زیادکردن')}</button></form></div></details>
       </section>
       <aside className="calm-focus-aside">
-        <section className="calm-today"><span className="calm-eyebrow">{tr('TODAY', 'ئەمڕۆ')}</span><div className="calm-today-value"><strong>{summary.todayMinutes}</strong><span>{tr('minutes focused', 'خولەک سەرنج')}</span></div><progress value={summary.todayMinutes} max={Math.max(dailyGoal, summary.todayMinutes, 1)} aria-label={tr('Daily goal', 'ئامانجی ڕۆژانە')}/><div className="calm-between"><span>{summary.todaySessions} {tr('sessions', 'سێشن')}</span><span>{dailyGoal} {tr('min goal', 'خولەک ئامانج')}</span></div></section>
-        <button type="button" className="calm-advisor-link" onClick={onAdvisor} disabled={timerBusy}>
-          <BrainCircuit size={19} aria-hidden="true" />
-          <span>{tr('Ask AI Advisor', 'پرسیار لە ڕاوێژکاری زیرەک بکە')}</span>
-          <ArrowUpRight size={17} aria-hidden="true" />
-        </button>
+        {lastPlace && !sameActivity(lastPlace, activity) && <button className="last-activity" disabled={timerBusy}
+          onClick={() => onStartRoutine(lastPlace.subjectId, lastRoutine?.targetMinutes, lastRoutine && {itemId:lastRoutine.id,routineDate:today})}>
+          <span><small>{tr('Resume activity','بەردەوام بە لە چالاکی')}</small><strong dir="auto">{lastRoutine?.title ?? subjects.find(s => s.id === lastPlace.subjectId)?.name}</strong></span><ArrowUpRight size={19}/>
+        </button>}
         {(!featured || upcoming.length > 0) && <section className="calm-plan goal-overview" aria-label={tr('Active goals','ئامانجە چالاکەکان')}>
           <div className="goal-row-heading"><h2>{tr('Active goals','ئامانجە چالاکەکان')}</h2><button className="progress-link" disabled={timerBusy} onClick={onGoals}>{tr('Manage goals','ڕێکخستنی ئامانجەکان')}</button></div>
           {upcoming.map(view => {
@@ -269,8 +272,12 @@ export default function FocusPage({ advancedGoals, onGoals, progressEntries, onS
           </article>})}
           {!upcoming.length && <small>{tr('No active goals yet.', 'هێشتا ئامانجی چالاک نییە.')}</small>}
         </section>}
-        <section className="calm-plan"><div className="calm-between"><h2>{tr('Your study rhythm', 'ڕێتمی خوێندنت')}</h2><button onClick={onManage} aria-label={tr('Manage study plan','ڕێکخستنی پلانی خوێندن')}><ArrowUpRight size={19}/></button></div>{routine.length ? routine.map(item => {const done = getRoutineMinutesForDate(item, sessions, new Date()) >= item.targetMinutes; return <button className="calm-routine" key={item.id} disabled={timerBusy || !subjects.some(s => s.id === item.subjectId)} onClick={() => onStartRoutine(item.subjectId, item.targetMinutes, { itemId: item.id, routineDate: toRoutineDateKey(new Date()) })}><span className={done ? 'routine-check done' : 'routine-check'}>{done && <Check size={14}/>}</span><span><strong>{item.title}</strong><small>{item.mode === 'fixed' ? tr('Fixed','جێگیر') : tr('Rotation','خولانەوە')}</small></span><span>{item.targetMinutes}m</span></button>}) : <><p>{tr('Choose one subject, or set up a simple rotation.', 'بابەتێک هەڵبژێرە، یان خولانەوەیەکی سادە ڕێکبخە.')}</p><button className="calm-text-button" onClick={onManage}>{tr('Set up a study plan', 'پلانی خوێندن ڕێکبخە')} →</button></>}</section>
-        <p className="calm-quiet-note">{tr('One session is a good start.', 'یەک سێشن دەستپێکێکی باشە.')}</p>
+        <section className="calm-plan"><div className="calm-between"><h2>{tr('Today’s routine', 'ڕوتینی ئەمڕۆ')}</h2><button onClick={onManage} aria-label={tr('Manage study plan','ڕێکخستنی پلانی خوێندن')}><ArrowUpRight size={19}/></button></div>{routine.length ? routine.map(item => {const done = getRoutineMinutesForDate(item, sessions, new Date()) >= item.targetMinutes; return <button className="calm-routine" key={item.id} disabled={timerBusy || !subjects.some(s => s.id === item.subjectId)} onClick={() => onStartRoutine(item.subjectId, item.targetMinutes, { itemId: item.id, routineDate: toRoutineDateKey(new Date()) })}><span className={done ? 'routine-check done' : 'routine-check'}>{done && <Check size={14}/>}</span><span><strong>{item.title}</strong><small>{item.mode === 'fixed' ? tr('Fixed','جێگیر') : tr('Rotation','خولانەوە')}</small></span><span>{item.targetMinutes}m</span></button>}) : <><p>{tr('No activities scheduled today.', 'هیچ چالاکییەک بۆ ئەمڕۆ دیاری نەکراوە.')}</p></>}</section>
+        <button type="button" className="calm-advisor-link" onClick={onAdvisor} disabled={timerBusy}>
+          <BrainCircuit size={19} aria-hidden="true" />
+          <span>{tr('Ask AI Advisor', 'پرسیار لە ڕاوێژکاری زیرەک بکە')}</span>
+          <ArrowUpRight size={17} aria-hidden="true" />
+        </button>
       </aside>
     </div>
   </div>

@@ -722,9 +722,6 @@ export default function MusePage({
     <section className="muse">
       <header className="muse-header">
         <div>
-          <span className="eyebrow">
-            {t("FOCUS + MUSE · ONE WORKSPACE", "فۆکەس + میوز · یەک شوێن")}
-          </span>
           <strong className="muse-wordmark">
             muse<span>.</span>
           </strong>
