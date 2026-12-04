@@ -5,7 +5,7 @@ create publication supabase_realtime;
 \ir ../../supabase/migrations/20260924161618_subject_scoped_advanced_goals.sql
 insert into public.advanced_goals(user_id,client_id,title,target_minutes,deadline,priority)
 values ('00000000-0000-0000-0000-000000000001','timed','Legacy timed goal',100,'2026-12-31 16:00Z','medium');
-\ir ../../supabase/migrations/20261204000000_flexible_goal_tracking.sql
+\ir ../../supabase/migrations/20261204145609_flexible_goal_tracking.sql
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
