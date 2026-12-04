@@ -83,12 +83,12 @@ export default function ActivityProgress({
   return <>
     {latest && <section className="activity-resume" aria-label={title}>
       <header><Bookmark size={16} aria-hidden="true"/><h2>{title}</h2>
+        <button type="button" aria-label={historyTitle} title={historyTitle} onClick={() => setView({ kind: 'history' })}><History size={17}/></button>
         <button type="button" aria-label={tr('Edit stopping point', 'دەستکاریی شوێنی وەستان')} onClick={() => openForm(latest)}><Pencil size={16}/></button>
       </header>
       <small>{tr('Last saved', 'دوا پاشەکەوتکردن')} · <time dateTime={latest.createdAt} title={dateFormat.format(new Date(latest.createdAt))}>{relativeDate(latest.createdAt)}</time></small>
       <p className="resume-preview">{latest.nextStep && <strong>{tr('Next','دواتر')} · </strong>}<bdi>{latest.nextStep || latest.stoppedAt ||
         Object.entries(latest.counts ?? {}).map(([unit, count]) => tr(`${count} ${unitLabels[unit as CountUnit][0].toLowerCase()}`, `${count} ${unitLabels[unit as CountUnit][1]}`)).join(' · ')}</bdi></p>
-      <button type="button" className="progress-link" onClick={() => setView({ kind: 'history' })}><History size={14}/>{historyTitle}</button>
     </section>}
     {children}
     <div className="progress-finish">

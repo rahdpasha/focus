@@ -23,6 +23,9 @@ for (const engine of [chromium,webkit]) {
         assert.equal(body.email,account.email)
         return route.fulfill({headers,json:{access_token:token,token_type:'bearer',refresh_token:'fixture-refresh',expires_in:3600,expires_at:expires,user:account}})
       }
+      if(path.endsWith('/rpc/get_leaderboard')) {
+        return route.fulfill({headers,json:[{rank:1,public_name:'Study partner',avatar_seed:'fixture',points:4,scored_days:2,total_minutes:44,total_seconds:2640,is_current_user:false}]})
+      }
       if(path.endsWith('/user')) return route.fulfill({headers,json:account})
       if(path.endsWith('/subjects') && req.method()==='GET') return route.fulfill({headers,json:[{id:account.id,client_id:'books',name:'Books',color:'#24766a',user_id:account.id,created_at:new Date().toISOString()}]})
       return route.fulfill({headers,json:path.endsWith('/user_settings')?{workspace_preferences_version:1,language:'en'}:[]})
@@ -40,8 +43,16 @@ for (const engine of [chromium,webkit]) {
     await page.locator('.goal-manager').waitFor()
     await page.reload()
     await page.getByRole('navigation',{name:'Main navigation'}).waitFor()
+    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Progress'}).click()
+    await page.getByRole('button',{name:'League',exact:true}).click()
+    const standings=page.locator('.league-v4-board')
+    await standings.getByText('Study partner',{exact:true}).waitFor()
+    await page.getByRole('button',{name:'Month',exact:true}).click()
+    await standings.getByRole('heading',{name:'Monthly standings'}).waitFor()
+    await page.locator('.league-v4-hero > summary').click()
+    assert.ok(await page.locator('.league-v4-hero[open]').isVisible())
     assert.equal(attempts,2)
     assert.deepEqual(errors,[])
-    console.log('PASS mobile sign-in validation, sign-in, navigation and session restoration using isolated responses in '+engine.name())
+    console.log('PASS mobile sign-in validation, sign-in, navigation and session restoration and League standings using isolated responses in '+engine.name())
   } finally { await browser.close() }
 }
